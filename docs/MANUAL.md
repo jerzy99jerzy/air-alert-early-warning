@@ -6,7 +6,7 @@
 > This document is the part of that work you can run.
 
 ```
-Document:  docs/MANUAL.md, version 3.22
+Document:  docs/MANUAL.md, version 3.23
 Audience:  the operator - the person who runs MAVO, reads what it prints, and
            is asked afterwards what it knew and when. Assumes competence, not
            familiarity
@@ -53,6 +53,7 @@ Note:      every constant, exit code and output line here was read out of the
    16. [`mavo record-week`](#416-mavo-record-week---built)
    17. [`mavo level-reading`](#417-mavo-level-reading---built)
    18. [`mavo analysis`](#418-mavo-analysis---built)
+   19. [`mavo rcb-audit`](#419-mavo-rcb-audit---built)
 5. [Interpreting an alarm](#5-interpreting-an-alarm---not-built-sprint-7)
 6. [Operational limits](#6-operational-limits---built-where-noted)
 7. [Troubleshooting](#7-troubleshooting---partial)
@@ -1022,6 +1023,32 @@ tests.
 | `--store` | required | The event store |
 | `--out` | required | Write `analysis.json` to this path once and print what it cost |
 | `--as-of` | now | The end of the window, an ISO timestamp with an offset; a moment without one is refused with exit 2 |
+
+### 4.19 `mavo rcb-audit` - BUILT
+
+Compares the Warsaw days on which gov.pl/web/rcb/komunikaty lists an RCB
+air-threat alert with the days on which the store holds an RCB threat record,
+over the seven days before the run (D-068). Run every three days by a timer, so
+each day is checked two or three times.
+
+```
+mavo rcb-audit --store /var/lib/mavo/events --out /var/lib/mavo/rcb-audit.json
+mavo rcb-audit --store /tmp/events --stub page1.html --stub page2.html --today 2026-11-01
+```
+
+It prints one line, `rcb-audit verdict=… missing=[…] extra=[…]`, and exits 0 on
+`ok`. A day gov.pl lists and the store lacks is `missing` and exits 3; a day
+the store holds and gov.pl does not list is `extra` and is reported only,
+because gov.pl folds per-voivodeship dispatches into one entry a day. A page
+with no "Alert RCB" title at all is `unreadable` and exits 3: a list that
+cannot be read is not a quiet week. An unreachable page exits 3 as well.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--store` | required | The event store |
+| `--out` | none | Write the verdict as JSON here, atomically |
+| `--stub` | none | Read a saved list page instead of the network; repeatable, one per page |
+| `--today` | today in Warsaw | The day the seven-day window ends before, as YYYY-MM-DD; for tests and re-runs |
 
 ## 5. Interpreting an alarm - NOT BUILT (sprint 7)
 

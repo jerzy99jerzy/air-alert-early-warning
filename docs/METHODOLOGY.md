@@ -4,7 +4,7 @@ What may be claimed, what was measured, and every defect this repository has
 found in itself.
 
 ```
-Document:  docs/METHODOLOGY.md, version 2.78
+Document:  docs/METHODOLOGY.md, version 2.79
 Audience:  a contributor deciding what a number is allowed to mean, and anyone
            auditing whether this repository is as careful as it says
 Companion: FOUNDATIONS (the assumptions), MECHANISMS (how each control works),
@@ -4800,6 +4800,21 @@ reads the delegating pairs out of `mavo/cli.py`'s imports, reads each module's
 `add_argument` literals, and fails on a flag the subcommand does not accept.
 One direction only, deliberately: a subcommand may add an option its module
 lacks, and `attempts` may yet want one.
+
+### F205, 0.63.1.0. The airspace layer was empty on every day off, and the RCB record was never checked against RCB
+
+Found by the operator on 2026-11-01. Two defects behind one morning's report
+that "RCB and PAŻP do not show". The RCB pipe was healthy throughout
+`[measured: no gap between successful reads over 10 minutes since 2026-10-14]`
+and RSO held no air communique after 2026-10-28 `[measured: store, and the
+publisher's own list read in a browser]`; what the operator saw in another
+public map over lubelskie was a PAŻP zone, TSA EPTS551 under SUP32/26, which
+UUP held as PLANNED and this layer, drawing ACTIVATED only, did not draw. Every
+day without ACTIVATED since 2026-10-01 was a day off `[measured]`. Class: a
+control covers a shape, not a subject: the predicate was written against the
+plan's status vocabulary and never against what is in force. D-069 draws an
+announced reservation; D-068 checks the RCB record against gov.pl every three
+days, so the next "is it the publisher or us" is answered by a file.
 
 ### F204, 0.63.0.0. Seven controls a review of 2026-10-25 found broken, three of them for three reviews running
 

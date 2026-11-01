@@ -16,6 +16,27 @@ were never published would be inventing history to satisfy a rule the rule does
 not ask for. Their entries stay below because the defects they record are real.
 The first tag after 0.4.0.0 is v0.5.2.0.
 
+## 0.63.1.0 - 2026-11-01
+
+**The airspace layer was empty on every day off, and nothing compared the RCB
+record with what RCB published** (F205, D-068, D-069). Found by the operator
+on 2026-11-01.
+
+- **A reservation announced by an AIP supplement or a NOTAM is drawn** when
+  the plan holds it as PLANNED (D-069). On 2026-11-01 UUP held 113 PLANNED and
+  0 ACTIVATED while TSA EPTS551 stood over lubelskie under SUP32/26; such a
+  zone carries `basis: "published"` in its properties.
+- **`mavo rcb-audit`**, a reconciliation run every three days, of of the store's RCB air-threat
+  days against gov.pl's list over the last seven; exit 3 on a day gov.pl lists and the store
+  lacks, or on a page with no "Alert RCB" title. Its verdict is written with
+  `--out`. A unit pair for the host is in `docs/DEPLOYMENT.md`.
+- **`feed.json` stream items carry `area_name`** (additive), so the site can
+  say which area of an oblast a transition was in instead of six identical
+  rows of one oblast-wide all-clear.
+- **Tests**: `tests/test_rcb_audit.py` (new); one in `tests/test_poland.py`
+  pins D-069.
+- **Documents.** DECISIONS 2.42 (D-068, D-069), METHODOLOGY 2.79 (F205), MANUAL 3.23, DEPLOYMENT 1.63, BRIEF 2.37 and BRIEF-PL 2.38 (coverage figure).
+
 ## 0.63.0.0 - 2026-10-25
 
 **A full review of 0.62.0.0 found seven controls broken, and four of them had

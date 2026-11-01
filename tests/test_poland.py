@@ -1028,3 +1028,24 @@ def test_the_exception_is_narrow() -> None:
     assert poland.classify("Alert RCB", "Atak powietrzny. To nie jest trening.") is None
     assert poland.classify("ALERT RCB- ODWOŁANIE ZAGROŻENIA", "Zakończył się atak "
                            "powietrzny. To nie były ćwiczenia.") == ("all_clear", "odwołan")
+
+def test_d069_a_planned_reservation_published_by_sup_is_drawn_and_marked() -> None:
+    """D-069, measured 2026-11-01: UUP held 113 PLANNED and 0 ACTIVATED while TSA
+    EPTS551 stood over lubelskie under SUP32/26, and the layer drew nothing."""
+    from mavo.sources.pansa import Reservation, Zone
+    now = datetime(2026, 11, 1, 11, 0, tzinfo=UTC)
+    ring = [[22.0, 51.0], [23.0, 51.0], [23.0, 52.0], [22.0, 51.0]]
+    shape = {"type": "Polygon", "coordinates": [ring]}
+
+    def zone(name: str, status: str, remarks: str) -> Zone:
+        return Zone(designator=name, kind="TSA", geometry=shape, reservations=(Reservation(
+            starts_at=now.replace(hour=6), ends_at=now.replace(day=2, hour=6),
+            lower="F225", upper="F315", managed_by="EPWW", remarks=remarks, status=status),))
+
+    value = poland.airspace_value(
+        (zone("EPTS551", "PLANNED", "SUP32/26"), zone("EPTS9", "PLANNED", "F16/W"),
+         zone("EPTS1", "ACTIVATED", "F16/W")),
+        now, read_at=now, unreadable=0, stale_error=None)
+    drawn = {f["properties"]["designator"]: f["properties"].get("basis") for f in value["features"]}
+    assert drawn == {"EPTS551": "published", "EPTS1": None}
+    assert value["not_drawn"]["switched_on"] == 2

@@ -13,7 +13,7 @@ import json
 import sys
 import time
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from mavo import __version__, strike
@@ -1050,6 +1050,38 @@ def _cmd_rso(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_rcb_audit(args: argparse.Namespace) -> int:
+    """Reconciliation against gov.pl (D-068), every three days. Two pages cover the week."""
+    from zoneinfo import ZoneInfo
+
+    from mavo import rcb_audit
+    from mavo.poland import ZONE
+    today = (date.fromisoformat(args.today) if args.today
+             else datetime.now(ZoneInfo(ZONE)).date())
+    if args.stub:
+        pages = [Path(path).read_text(encoding="utf-8") for path in args.stub]
+    else:
+        transport = UrllibTransport(timeout_s=20.0)
+        pages = []
+        for page in (1, 2):
+            try:
+                pages.append(transport.fetch(rcb_audit.LIST_URL.format(page=page)))
+            except SourceUnavailable as failure:
+                print(f"[UNREACHABLE] {failure}")
+                return 3
+    store = EventStore(Path(args.store))
+    _announce_migrations(store)
+    verdict = rcb_audit.audit(pages, store, today)
+    text = json.dumps(verdict, ensure_ascii=False, indent=1)
+    if args.out:
+        tmp = Path(args.out + ".partial")
+        tmp.write_text(text + "\n", encoding="utf-8")
+        tmp.replace(args.out)
+    print(f"rcb-audit verdict={verdict['verdict']} missing={verdict['missing']} "
+          f"extra={verdict['extra']}")
+    return 0 if verdict["verdict"] == "ok" else 3
+
+
 def _rso_unvouched(scope: RsoPage | None, walked: set[str], refused: int,
                    walked_in_scope: set[str] | None = None) -> str | None:
     """Why a walk cannot vouch that its lists are the whole feed, or None when it can.
@@ -1801,6 +1833,19 @@ def build_parser() -> argparse.ArgumentParser:
              "collector is indistinguishable from a quiet country",
     )
     rso.set_defaults(func=_cmd_rso)
+
+    audit_cmd = subparsers.add_parser(
+        "rcb-audit",
+        help="compare the last seven days' RCB air-threat days in the store with gov.pl's "
+             "list (D-068); exit 3 on a day gov.pl lists and the store lacks, or "
+             "on a list that cannot be read",
+    )
+    audit_cmd.add_argument("--store", required=True)
+    audit_cmd.add_argument("--out", help="write the verdict as JSON here")
+    audit_cmd.add_argument("--stub", action="append",
+                           help="read a saved list page instead of the network; repeatable")
+    audit_cmd.add_argument("--today", help="YYYY-MM-DD, for tests; default is today in Warsaw")
+    audit_cmd.set_defaults(func=_cmd_rcb_audit)
 
     airspace = subparsers.add_parser(
         "airspace",

@@ -558,7 +558,7 @@ def airspace_layer(store: EventStore, start: datetime, end: datetime) -> Airspac
         if record is None:
             continue
         for res in pansa.zone_from_record(record).reservations:
-            if res.status == poland.STATUS_ON:
+            if poland.basis(res) is not None:
                 instants.add(res.starts_at)
                 instants.add(res.ends_at + TICK)
     moments = sorted(moment for moment in instants if begin <= moment <= end)

@@ -306,11 +306,16 @@ class StreamEvent:
     role: AreaRole
     at: datetime
     is_western: bool
+    #: The area's own name from the area table, or None when the map cannot
+    #: resolve the code (F205). Additive: a row naming only its oblast and a
+    #: KATOTTG code made one oblast-wide all-clear read as one row repeated.
+    area_name: str | None = None
 
     def as_item(self) -> dict[str, object]:
         """The contract form. Field names match `areas` where they overlap."""
         return {
             "area_id": self.area_id,
+            "area_name": self.area_name,
             "oblast": self.oblast_slug,
             "oblast_name": self.oblast_name,
             "alert": self.state.value,
@@ -397,6 +402,7 @@ def event_window(
                 # cannot resolve, the same asymmetry `AreaPicture.is_western`
                 # applies: unknown is not quietly promoted into the west.
                 is_western=area is not None and area.is_western,
+                area_name=(area.name or None) if area is not None else None,
             )
         )
     return EventWindow(

@@ -1,7 +1,7 @@
 # DECISIONS
 
 ```
-Document:  docs/DECISIONS.md, version 2.41
+Document:  docs/DECISIONS.md, version 2.42
 Audience:  a contributor about to propose something that was already rejected,
            and anyone asking why an obvious approach was not taken
 Companion: MECHANISMS (decisions at the level of one mechanism), FOUNDATIONS
@@ -3218,3 +3218,55 @@ and asks for no order. And the lead sentence the feed repeats inside
 **Reopen if:** T86 finds a threat the publisher ended without a communique this
 rule recognises, or an all-clear that names voivodeships the alert did not; or
 the publisher's `valid_to` starts to move with the threat.
+
+## D-068. The week's RCB record is checked against RCB's own list
+
+Date: 2026-11-01. Status: adopted. Defect: F205.
+
+**What happened.** F203 (55 hours unread, 2026-10-21..23) was noticed by eye
+two days late: no control compared the store with what RCB published. On
+2026-11-01 the operator could not tell from the site whether an empty RCB layer
+was the publisher's state or a fault, and two hours of diagnosis from the host
+were needed to show it was the publisher's.
+
+**The rule.** `mavo rcb-audit`, run every three days, compares the Warsaw days
+on which gov.pl/web/rcb/komunikaty lists an air-threat alert with the days on
+which the store holds an air-threat record, over the seven days before the
+run, so each day is checked two or three times and gov.pl's lag is covered. A
+day gov.pl lists and the store lacks exits 3; a day the store holds and gov.pl
+lists not is reported only, because gov.pl folds per-voivodeship dispatches
+into one entry a day and does not list notices from other issuers (the
+Military Police's lost-drone notice for pomorskie of 2026-10-27 is one, and it
+is shown, by the operator's ruling); a page with no "Alert RCB" title at all is
+refused, never read as a quiet week.
+
+**Rejected.** Comparing counts: gov.pl lists one entry per day and kind while
+RSO carries one record per voivodeship and dispatch (lubelskie issued four on
+2026-10-19), so the only unit the two share is the day. Requiring "RCB" in a
+communique before it paints: proposed in this release and withdrawn, because a
+non-RCB air notice such as the Military Police's is information the reader
+wants.
+
+**Reopen if:** gov.pl starts listing one entry per dispatch, or the audit's
+first host run finds the list page shaped differently from its fixture.
+
+## D-069. A reservation announced by an AIP supplement or a NOTAM is drawn
+
+Date: 2026-11-01. Status: adopted on the operator's decision. Amends D-054's
+airspace predicate (consumer D-S82, decision A). Consumer side: D-S99.
+
+**What happened.** On 2026-11-01 UUP held 113 PLANNED and 0 ACTIVATED
+reservations while TSA EPTS551 stood over lubelskie under SUP32/26 until
+07:00 on 2 November `[measured on vm-mavo]`. Every day since 2026-10-01 with no
+ACTIVATED status in any snapshot (10-11, 10-24, 10-31, 11-01) was a day off,
+so the layer was empty exactly when the duty office was not marking
+activations `[measured: max ACTIVATED per day from feed_snapshots]`.
+
+**The rule.** `poland.basis` reads a reservation as switched on when it is
+ACTIVATED, or PLANNED with `SUP` or `NOT.` in its remarks; the latter is drawn
+with `basis: "published"` in its properties, a key carried only on that case so
+every shape recorded before reads byte for byte as it did. The timeline's
+change instants follow the same predicate.
+
+**Reopen if:** PAŻP starts marking SUP reservations ACTIVATED on days off, or a
+SUP reservation is shown withdrawn while it stays in the plan.

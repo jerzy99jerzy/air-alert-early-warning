@@ -627,8 +627,27 @@ def is_civil(res: pansa.Reservation) -> bool:
     return bool(CIVIL_MARKS & set(_TOKEN.findall(res.remarks.upper())))
 
 
+#: A PLANNED reservation published by an AIP supplement or a NOTAM is in force
+#: by its publication, whether or not the plan marks it ACTIVATED (D-069,
+#: operator's decision of 2026-11-01). Measured the same day: UUP held 113
+#: PLANNED and 0 ACTIVATED reservations while TSA EPTS551 over lubelskie stood
+#: under SUP32/26 until 02.11 07:00, and every day without an ACTIVATED status
+#: since 2026-10-01 was a weekend or holiday, so the layer was empty exactly
+#: when the duty office was not marking activations.
+PUBLISHED_MARKS = ("SUP", "NOT.")
+
+
+def basis(res: pansa.Reservation) -> str | None:
+    """Why a reservation counts as switched on: `activated`, `published`, or None."""
+    if res.status == STATUS_ON:
+        return "activated"
+    if res.status == "PLANNED" and any(mark in res.remarks.upper() for mark in PUBLISHED_MARKS):
+        return "published"
+    return None
+
+
 def _on_in_force(res: pansa.Reservation, now: datetime) -> bool:
-    return res.status == STATUS_ON and res.starts_at <= now <= res.ends_at
+    return basis(res) is not None and res.starts_at <= now <= res.ends_at
 
 
 def _called_up(zone: pansa.Zone, res: pansa.Reservation) -> bool:
@@ -684,7 +703,7 @@ def not_drawn(zones: tuple[pansa.Zone, ...], now: datetime) -> dict[str, int]:
 
 
 def properties(zone: pansa.Zone, res: pansa.Reservation) -> dict[str, Any]:
-    return {
+    out: dict[str, Any] = {
         "designator": zone.designator,
         "kind": zone.kind,
         "lower": res.lower,
@@ -695,6 +714,11 @@ def properties(zone: pansa.Zone, res: pansa.Reservation) -> dict[str, Any]:
         "until": res.ends_at.astimezone(UTC).isoformat(timespec="seconds"),
         "remarks": res.remarks or None,
     }
+    # D-069. Carried only on the new case, so every shape recorded before it
+    # (an ACTIVATED zone) reads byte for byte as it did.
+    if basis(res) == "published":
+        out["basis"] = "published"
+    return out
 
 
 def airspace_value(
