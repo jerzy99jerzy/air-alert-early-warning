@@ -1,7 +1,7 @@
 # DECISIONS
 
 ```
-Document:  docs/DECISIONS.md, version 2.42
+Document:  docs/DECISIONS.md, version 2.43
 Audience:  a contributor about to propose something that was already rejected,
            and anyone asking why an obvious approach was not taken
 Companion: MECHANISMS (decisions at the level of one mechanism), FOUNDATIONS
@@ -3062,7 +3062,9 @@ not. A clock-hour cutoff would be a number to defend at every change of time.
 **Cost.** 9,906 B added to `state.json` in the writer's own formatting, 1,048 B
 compressed `[measured, the recorded corpus folded at ninety nights]`. The
 windows are the same triple as `history.json` and the constant is imported
-rather than written again.
+rather than written again. **Amended by D-070 (0.63.2.0):** the windows are 7, 30,
+90 and 180 days and the whole record, and the constant is the strike tally's
+own.
 
 **Reopen if:** a reader is measured reading the chart as a forecast; or the
 window sums start being quoted outside the page without the coverage count
@@ -3090,7 +3092,7 @@ questions were put and answered together, and they are the whole decision:
    present made from a source that speaks in the morning.
 7. Day tallies are read and stored, and are not published. They cover hours a
    night tally also covers, and which of the two a reader should see is not
-   settled.
+   settled. **Amended by D-070 (0.63.2.0):** both, as two keys, never added.
 8. A reader sees the last night. The nights before it stay internal, because a
    series of nights is a trend and this project does not publish trends about
    somebody else's war. **Amended by D-057 (0.57.0.0):** ninety nights are
@@ -3270,3 +3272,58 @@ change instants follow the same predicate.
 
 **Reopen if:** PAŻP starts marking SUP reservations ACTIVATED on days off, or a
 SUP reservation is shown withdrawn while it stays in the plan.
+
+## D-070. Day summaries are published beside the nights, and both series run to half a year and to the start of the record
+
+Date: 2026-11-22. Status: adopted on the operator's decision. Amends D-056
+clause 7 and D-057's windows. Consumer side: D-S104.
+
+**What the operator asked for.** A day tally beside the night tally, and both
+with five spans: 7, 30, 90 and 180 days, and the whole record.
+
+**Clause 7 is settled, and in the only way that keeps it true.** It held day
+tallies back because they "cover hours a night tally also covers, and which of
+the two a reader should see is not settled". The answer is both, never added:
+`strike_day_tally` and `strike_day_history` are keys of their own, shaped like
+`strike_tally` and `strike_history` with the date called a day, and a day
+carries the hours its own sentence names (`period`, Kyiv time, read and never
+assumed: 06:30-18:00, 06:30-19:00 and 07:00-19:00 all stand in the corpus).
+The night of the same date begins at 18:00 of the day before and runs into the
+morning, so about two hours of every day are also inside a night `[measured
+on the texts]`; a sum of the two would count them twice.
+
+**What a day may print.** A day summary has no headline, so every figure on it
+is our reading of their sentences. `downed_total` is their downed items added
+up, only when every item carries a count, which is decision 9's rule on the
+downed side (`kpszsu.downed_sum`). **A flagged day prints no figure at all**:
+on a flagged night their headline stands, and a day has no figure of theirs
+that is not also ours. A day is checked against itself: something launched
+and something downed is read, no class is shot down in greater numbers than it
+was launched, and a downed item lacks a count only where their word made it an
+estimate. Until reader 6 a day had no check (F206).
+
+**A missing day is the ordinary case and says so.** The Air Force publishes a
+day summary on some days only: 6 of the 91 days to 2026-09-22, all from 27
+August `[measured, the recorded corpus]`. The series is dense for the reason
+D-057 gave, and a day with no summary is `read: false`, which on a day means
+only that none is held.
+
+**The windows.** 7, 30, 90 and 180 days of the calendar, then one from the
+first date held to the same end (`since_start`). They are no longer the triple
+of `history.json`, which keeps its own: the reason D-057 gave for importing it
+was the sentences on the page, and the page now names five. The series is
+dense over the whole record and `record_start` is published beside it. A
+window that starts before the record carries `in_record`, the number of its
+dates the record reaches, and its sum stays incomplete: the 89 nights before
+24 June in a 180-day window on 22 September are not nights we failed to read, and the
+total for that calendar span is not known. D-057's refusals stand unchanged:
+no rate, average, trend, projection or comparison between windows.
+
+**Cost.** The series grows a point a day per kind. `strike_history` was 8,702 B
+at 90 nights `[measured 2026-10-18, Appendix A]`; on the recorded corpus it is
+9,537 B at 91 nights in the writer's formatting `[measured]`, so about 105 B a
+night, about 38 kB a year per kind `[inference]`.
+
+**Reopen if:** the Air Force starts publishing a day summary every day, which
+would make the blank day a claim about us again; or a day's hours stop being
+stated in its text; or the series outgrows the contract's budget.

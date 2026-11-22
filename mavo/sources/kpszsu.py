@@ -49,7 +49,10 @@ POST_URL = "https://t.me/kpszsu/{post_id}"
 #: Bumped whenever a rule below changes what a message reads as, and stored on
 #: every row, so a figure read by an older rule can be told apart from a
 #: figure read by this one. Versions 1 to 4 were a script outside the tree.
-READER_VERSION = 5
+#: Version 6 (0.63.2.0, D-070) reads the day summaries for publication: their
+#: sentence about what is in the air at the hour of writing is no longer read
+#: as launched or downed, a day carries checks, and its hours are read.
+READER_VERSION = 6
 
 #: The Air Force states its times in Kyiv time and names the night by the
 #: Kyiv date it ends on.
@@ -127,6 +130,15 @@ _CONTINUES = "атака триває"
 _USED = "ворог застосував"
 _NOT_REACHED = "не досяг"
 _DIRECTIONS = ("основні напрямки удару", "основний напрямок удару")
+#: A day summary's sentence about the sky at the hour of writing (`Станом на
+#: 18.20 у повітряному просторі спостерігається до 10 ударних ... безпілотників`).
+#: It counts what is still flying, which is neither launched in the period nor
+#: shot down in it, and it sits inside both of the segments a day is read from.
+_IN_AIR = "повітряному просторі"
+#: The hours a day summary covers, `(із 6.30 до 18.00)` or `(із 7.00 по 19.00)`.
+_PERIOD = re.compile(
+    r"протягом дня\s+\d{1,2}\s+[а-яіїєґ']+\s*\(\s*(?:із|з)\s+(\d{1,2})[.:](\d{2})"
+    r"\s+(?:до|по)\s+(\d{1,2})[.:](\d{2})\s*\)")
 
 _TOKEN = re.compile(r"[\w'/\-:.]+")
 _HYBRID = re.compile(r"^(\d{1,4})-(ма|ома|мя)$")
@@ -199,6 +211,9 @@ class Tally:
     not_reached: NotReached | None
     attack_continues: bool
     checks: tuple[str, ...]
+    #: The hours a day summary says it covers, `("06:30", "18:00")` in Kyiv
+    #: time, or None: a night names its start in prose and is not read here.
+    period: tuple[str, str] | None = None
 
     @property
     def ok(self) -> bool:
@@ -518,12 +533,53 @@ def _not_reached(text: str) -> NotReached | None:
     return NotReached(sentence, counted[0].value if counted else None)
 
 
+def day_period(low: str) -> tuple[str, str] | None:
+    """The hours a day summary names for itself, as `HH:MM` pairs, or None.
+
+    Read and never assumed: three windows stand in the corpus (06:30 to 18:00,
+    06:30 to 19:00, 07:00 to 19:00), so a fixed one would be wrong one day in
+    three, and a period that cannot be read is printed as not given.
+    """
+    match = _PERIOD.search(low)
+    if match is None:
+        return None
+    start_h, start_m, end_h, end_m = (int(group) for group in match.groups())
+    if start_h > 23 or end_h > 23 or start_m > 59 or end_m > 59:
+        return None
+    return f"{start_h:02d}:{start_m:02d}", f"{end_h:02d}:{end_m:02d}"
+
+
+def drop_in_air(text: str) -> str:
+    """A day summary without its sentences about what is flying at the hour of writing.
+
+    **F206.** Until reader 6 these sentences were read as items: on 28.08 the
+    ten jets in the air at 19:00 became a second launched drone item, and on
+    29.08 and 01.09 the ten in the air became a second downed one. Nights were
+    never affected, because a night names the sky in its first line and that
+    line is the headline. The cut runs from the sentence's start to its full
+    stop, or to the line's end, and `18.20` is not a full stop.
+    """
+    low = text.lower()
+    i = low.find(_IN_AIR)
+    while i >= 0:
+        stop = low.rfind(". ", 0, i)
+        start = max(stop + 2 if stop >= 0 else 0, low.rfind("\n", 0, i) + 1)
+        ends = [k for k in (low.find(". ", i), low.find("\n", i)) if k >= 0]
+        end = min(ends) + 1 if ends else len(text)
+        text, low = text[:start] + text[end:], low[:start] + low[end:]
+        i = low.find(_IN_AIR, start)
+    return text
+
+
 def parse(text: str, posted_at: datetime) -> Tally | None:
     """One summary read into a `Tally`, or None when the post is not a summary."""
     kind = classify_message(text)
     if kind not in ("night", "day"):
         return None
+    original = text
     text = clean(text)
+    if kind == "day":
+        text = drop_in_air(text)
     lines = [line for line in text.split("\n") if line.strip()]
     low = text.lower()
     inventory = _INVENTORY.search(low)
@@ -573,9 +629,13 @@ def parse(text: str, posted_at: datetime) -> Tally | None:
     night = night_date(low, posted_at)
     if kind == "night" and night is None:
         checks += ("night date not read",)
-    return Tally(kind, shape, night, as_of_instant(low, posted_at), head, launched_total,
+    # The hour is read off the whole message, because the sentence that
+    # carries it on a day is the one `drop_in_air` took out.
+    as_of = as_of_instant(clean(original).lower(), posted_at)
+    return Tally(kind, shape, night, as_of, head, launched_total,
                  tuple(launched), downed_items, tuple(impacts), hit_locations,
-                 debris_locations, directions, _not_reached(text), _CONTINUES in low, checks)
+                 debris_locations, directions, _not_reached(text), _CONTINUES in low, checks,
+                 period=day_period(low) if kind == "day" else None)
 
 
 def _checks(kind: str, shape: str, head: Headline, inventory: Inventory | None,
@@ -589,7 +649,7 @@ def _checks(kind: str, shape: str, head: Headline, inventory: Inventory | None,
     they published; more than one stays unknown.
     """
     if kind == "day":
-        return downed, ()
+        return downed, _day_checks(launched, downed)
     if not downed:
         return downed, ("no downed items",)
     unknown = [i for i, item in enumerate(downed) if item.count is None]
@@ -621,10 +681,20 @@ def _checks(kind: str, shape: str, head: Headline, inventory: Inventory | None,
             got = sum(item.count or 0 for item in launched)
             if got != inventory.assets:
                 out.append(f"inventory {inventory.assets} against items {got}")
-    # Nothing is shot down in greater numbers than it was launched. The only
-    # check on the launched side of a night with no inventory, and the one that
-    # would have caught 73939, where three missiles were read as three Banderols
-    # beside six Banderols downed.
+    out.extend(_more_downed_than_launched(launched, downed))
+    return downed, tuple(out)
+
+
+def _more_downed_than_launched(launched: tuple[Item, ...],
+                               downed: tuple[Item, ...]) -> list[str]:
+    """Nothing is shot down in greater numbers than it was launched.
+
+    The only check on the launched side of a night with no inventory, and the
+    one that would have caught 73939, where three missiles were read as three
+    Banderols beside six Banderols downed. A day has no headline, so on a day
+    this is one of the two checks that hold at all.
+    """
+    out = []
     for name in sorted({item.cls for item in downed} & {item.cls for item in launched}):
         down = [item.count for item in downed if item.cls == name]
         up = [item.count for item in launched if item.cls == name]
@@ -633,7 +703,30 @@ def _checks(kind: str, shape: str, head: Headline, inventory: Inventory | None,
         if len(down_known) == len(down) and len(up_known) == len(up) \
                 and sum(down_known) > sum(up_known):
             out.append(f"{name}: {sum(down_known)} downed against {sum(up_known)} launched")
-    return downed, tuple(out)
+    return out
+
+
+def _day_checks(launched: tuple[Item, ...], downed: tuple[Item, ...]) -> tuple[str, ...]:
+    """The checks a day can carry, which are fewer than a night's (D-070).
+
+    A day summary has no headline to hold a reading against, so it is checked
+    against itself: something launched and something downed must be read, a
+    class must not be shot down in greater numbers than it was launched, and
+    a downed item may lack a count only where their own word made it an
+    estimate (`близько 120`), never where we failed to find one. Until reader
+    6 a day carried no check at all, which did no harm only because no day was
+    published.
+    """
+    out: list[str] = []
+    if not downed:
+        out.append("no downed items")
+    if not launched:
+        out.append("no launched items")
+    lost = [item for item in downed if item.count is None and not item.approx]
+    if lost:
+        out.append(f"{len(lost)} downed items without a count")
+    out.extend(_more_downed_than_launched(launched, downed))
+    return tuple(out)
 
 
 def launched_sum(tally: Tally) -> int | None:
@@ -647,6 +740,21 @@ def launched_sum(tally: Tally) -> int | None:
     if not tally.launched or any(item.count is None for item in tally.launched):
         return None
     return sum(item.count or 0 for item in tally.launched)
+
+
+def downed_sum(tally: Tally) -> int | None:
+    """A day's downed items added up, or None: decision 9's rule on the other side.
+
+    A day summary has no headline, so the only figure for how many were shot
+    down over the day is the one their downed sentence gives, item by item.
+    One item is their figure; several are their figures added, which is
+    arithmetic on numbers they printed. Any item without a count, an estimate
+    included, and the sum is None, because a total over an unknown is a
+    number nobody published.
+    """
+    if not tally.downed or any(item.count is None for item in tally.downed):
+        return None
+    return sum(item.count or 0 for item in tally.downed)
 
 
 def downed_total(tally: Tally) -> int | None:

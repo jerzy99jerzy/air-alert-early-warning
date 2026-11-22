@@ -3,10 +3,10 @@
 # air-alert-early-warning
 
 [![CI](https://github.com/jerzy99jerzy/air-alert-early-warning/actions/workflows/ci.yml/badge.svg)](https://github.com/jerzy99jerzy/air-alert-early-warning/actions/workflows/ci.yml)
-[![tests 1311](https://img.shields.io/badge/tests-1311-brightgreen)](tests/)
-[![coverage 96.58%](https://img.shields.io/badge/coverage-96.58%25-brightgreen)](Makefile)
+[![tests 1334](https://img.shields.io/badge/tests-1334-brightgreen)](tests/)
+[![coverage 96.60%](https://img.shields.io/badge/coverage-96.60%25-brightgreen)](Makefile)
 [![harness 28 attacks, 27 mutation-verified](https://img.shields.io/badge/harness-28%20attacks%2C%2027%20mutation--verified-brightgreen)](tests/harness/CATALOGUE.md)
-[![defects logged 180](https://img.shields.io/badge/defects%20logged-180-informational)](docs/METHODOLOGY.md)
+[![defects logged 182](https://img.shields.io/badge/defects%20logged-182-informational)](docs/METHODOLOGY.md)
 [![runtime dependencies 0](https://img.shields.io/badge/runtime%20dependencies-0-blue)](pyproject.toml)
 [![python 3.11 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.14-blue)](pyproject.toml)
 [![licence Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
@@ -476,7 +476,7 @@ look.
 | **OpenSky Network** (ADS-B) | A second, physically different kind of observation: aircraft that broadcast their own position | Registered 2026-08-10, 4,000 credits a day, one credit per call over the western box [measured] | **Not a drone-tier source, and the premise that it was is recorded as false.** Transponders are carried by aircraft that choose to be seen; Shahed-type munitions and missiles carry none. What it can measure is **the operating intensity of the Rzeszow-Jasionka hub**, which has potential diagnostic value during a war and is reported rather than scored (D-019, T42) |
 | **komunikaty.tvp.pl**, the RSO stream, run for MSWiA by TVP | Civil-protection communiques by voivodeship: weather, water, road and general notices, and air threats, published into it by RCB among others | Public XML, no token. A CAP resource beside it needs one; this project's credentials for it are bound to the producer's host, and the resource has not been read | **Context, never a warning channel** (D-053). Composed into `pl_warnings` from the words of each communique, because no record carries a category (FEED-SPEC property fifteen). An all-clear is a communique too: at 0.55.0.0 it painted (F169), and from 0.55.1.0 it ends the alert it names and is published apart, in `pl_all_clear` (D-055). From 0.59.0.0 the last forty-eight hours of its air alerts, per voivodeship and with how each ended, are one more key, `pl_rcb_recent` (D-062) |
 | **airspace.pansa.pl**, PAŻP's updated airspace use plan | Reserved airspace structures over Poland, with their windows, limits and outlines | Public, no token | **Context** (D-053). `pl_airspace` draws only structures the plan marks `ACTIVATED`; the structures and their windows are recorded whether drawn or not |
-| **t.me/s/kpszsu**, the public web preview of the Ukrainian Air Force's channel | The morning summary of each night: what was launched and what was brought down, by type, as the Air Force counts it | Public page, no token, read every five minutes | **Context** (D-056). `strike_tally` publishes the latest night and `strike_history` the nights over 7, 30 and 90 days, one column per night (D-057). Their figures and nothing else: a count they do not state stays unknown, a night whose own arithmetic does not close is flagged, and no rate, average or trend is computed from them |
+| **t.me/s/kpszsu**, the public web preview of the Ukrainian Air Force's channel | The morning summary of each night: what was launched and what was brought down, by type, as the Air Force counts it | Public page, no token, read every five minutes | **Context** (D-056). `strike_tally` publishes the latest night and `strike_history` the nights over 7, 30, 90 and 180 days and the whole record, one column per night (D-057, D-070); `strike_day_tally` and `strike_day_history` do the same for the day summaries the Air Force publishes on some days, never added to a night. Their figures and nothing else: a count they do not state stays unknown, a night whose own arithmetic does not close is flagged, and no rate, average or trend is computed from them |
 
 **What follows from that table.** Everything this tool says about Ukraine is
 `reported` or weaker: it is what the operator's system claims, not what the
@@ -873,10 +873,10 @@ reading as authoritative. They are now a gate failure rather than a typo.
 
 | | Files | Lines |
 | --- | --- | --- |
-| Package `mavo/` | 35 | 18,377 |
-| Tests | 85 | 22,948 |
+| Package `mavo/` | 35 | 18,746 |
+| Tests | 85 | 23,265 |
 | Tools | 28 | 8,622 |
-| Documentation | 83 | 40,245 |
+| Documentation | 83 | 40,471 |
 
 **Documentation outweighs the package by more than two to one**, and that ratio is
 deliberate rather than accidental. The product of this project is a measurement,
@@ -887,13 +887,13 @@ confidence interval attached.
 | --- | --- |
 | Runtime dependencies | **0** |
 | Development dependencies | 4 (pytest, pytest-cov, ruff, mypy) |
-| Tests | 1311, of which 28 are scripted attacks |
-| Coverage | 96.58% against a floor of 95, a ratchet that is never lowered |
+| Tests | 1334, of which 28 are scripted attacks |
+| Coverage | 96.60% against a floor of 95, a ratchet that is never lowered |
 | Mutation-verified controls | 27 of 28 attacks; the one without a mutation is printed as unverified on every run |
 | Threat-model rows | 20, each with a control or a named acceptance |
-| Defects logged with their class | 180, the count pinned against the log itself |
-| Decisions recorded with reopen conditions | 65, counted from the log itself |
-| Releases | 171 in the changelog; tags are fewer and some are cumulative (A11) |
+| Defects logged with their class | 182, the count pinned against the log itself |
+| Decisions recorded with reopen conditions | 66, counted from the log itself |
+| Releases | 172 in the changelog; tags are fewer and some are cumulative (A11) |
 | Corpus | 61,041 posts, contiguous, digest recorded, held outside the tree |
 
 ## Documentation

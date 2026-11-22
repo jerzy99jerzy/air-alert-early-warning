@@ -4,7 +4,7 @@ What may be claimed, what was measured, and every defect this repository has
 found in itself.
 
 ```
-Document:  docs/METHODOLOGY.md, version 2.79
+Document:  docs/METHODOLOGY.md, version 2.80
 Audience:  a contributor deciding what a number is allowed to mean, and anyone
            auditing whether this repository is as careful as it says
 Companion: FOUNDATIONS (the assumptions), MECHANISMS (how each control works),
@@ -4800,6 +4800,40 @@ reads the delegating pairs out of `mavo/cli.py`'s imports, reads each module's
 `add_argument` literals, and fails on a flag the subcommand does not accept.
 One direction only, deliberately: a subcommand may add an option its module
 lacks, and `attempts` may yet want one.
+
+### F207, 0.63.2.0. A second reading of a stored post was dropped without a sound
+
+Found while building D-070, by reading `TallyRow.digest` against D-056's
+promise that "a rule change re-reads the raw text a row keeps and the two
+readings sit side by side". The digest was the post and its text, so a second
+reading of the same post had the first one's digest and `INSERT OR IGNORE`
+kept the old reading. Nothing had re-read a post yet, so nothing was lost; the
+first reader change meant to reach stored rows, reader 6, would have reached
+none of them. Class: argument versus use, the promise made in a decision and
+never exercised by a test. The reader version is now in the digest, `mavo
+kpszsu --reread` reads every post an older reader read from the text the store
+keeps, and the queries take the newer row. Pinned by
+`test_a_second_reading_of_a_post_lands_beside_the_first` and
+`test_reread_reads_every_post_an_older_reader_read_and_then_nothing`.
+
+### F206, 0.63.2.0. A day summary's sentence about the sky was read as launched or downed
+
+Found by reading the corpus's six day summaries by hand on 2026-11-22, before
+reader 6 ran on them, the order D-056 records as the one that finds defects.
+The sentence `Станом на ... у повітряному просторі спостерігається до 10 ударних
+ворожих безпілотників` sits inside both segments a day is read from,
+and it was read as a second drone item: on the launched side on 28 August (75065),
+on the downed side on 29 August and 1 September (75261, 75795) `[measured]`. The extra
+item had no count, because the figure was an estimate, so no sum was wrong;
+what it did was make the downed total of 29 August and 1 September unknown where the Air
+Force had stated one. It stood since reader 5 and cost nothing only because
+D-056 clause 7 published no day, and a day carried no check that could have
+caught it. Class: a control covers a shape, not a subject: the reader's checks
+were written against the night's headline and the day had none. Reader 6 cuts
+the sentence before reading a day and keeps its hour as `as_of`, and a day is
+checked against itself (D-070). Nights read byte for byte as before on all 91
+of the corpus `[measured: every field of the tally compared, reader 5 against
+reader 6]`.
 
 ### F205, 0.63.1.0. The airspace layer was empty on every day off, and the RCB record was never checked against RCB
 

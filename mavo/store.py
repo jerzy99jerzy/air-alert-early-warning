@@ -1312,22 +1312,29 @@ class EventStore:
             return conn.total_changes - before
 
     def newest_strike_night(self) -> dict[str, Any] | None:
-        """The latest night that was read, by the night it covers.
+        """The latest night that was read: `newest_strike` for the night."""
+        return self.newest_strike("night")
+
+    def newest_strike(self, kind: str) -> dict[str, Any] | None:
+        """The latest night, or day, that was read, by the date it covers.
 
         Ordered by `night` and not by `posted_at`, because the summary of a
         night can be posted after a correction about an older one, and the
         reader shows the latest night rather than the latest message. Ties
         broken by `posted_at`, so a re-read of one night takes the later
-        reading. Refusals and day tallies are excluded here rather than by the
-        caller: a correction carries no figures, and a day tally is stored and
-        not displayed (D-056).
+        reading, and then by insertion, so a reading by a newer reader of the
+        same post takes over from the older one (D-070). Refusals are excluded
+        here rather than by the caller, because a correction carries no
+        figures. The kind is a filter, never a mix: a day covers hours a night
+        also covers (D-056 clause 7), and the two are published as two keys.
         """
         with closing(self._connect()) as conn:
             row = conn.execute(
                 "SELECT post_id, posted_at, status, night, as_of, tally, checks, "
                 "source_url, reader FROM strike_tallies "
-                "WHERE kind = 'night' AND status IN ('ok', 'flagged') AND night IS NOT NULL "
-                "ORDER BY night DESC, posted_at DESC, rowid DESC LIMIT 1"
+                "WHERE kind = ? AND status IN ('ok', 'flagged') AND night IS NOT NULL "
+                "ORDER BY night DESC, posted_at DESC, rowid DESC LIMIT 1",
+                (kind,),
             ).fetchone()
         if row is None:
             return None
@@ -1344,7 +1351,11 @@ class EventStore:
         }
 
     def strike_nights_since(self, start: str) -> tuple[dict[str, Any], ...]:
-        """One reading per night from `start` onwards, oldest first (D-057).
+        """The nights from `start`: `strike_since` for the night."""
+        return self.strike_since("night", start)
+
+    def strike_since(self, kind: str, start: str) -> tuple[dict[str, Any], ...]:
+        """One reading per night, or per day, from `start` onwards, oldest first (D-057).
 
         `newest_strike_night` answers which night is the latest; this answers
         which nights there are. The two share a filter, so the last entry here
@@ -1366,10 +1377,10 @@ class EventStore:
             rows = conn.execute(
                 "SELECT post_id, posted_at, status, night, as_of, tally, checks, "
                 "source_url, reader FROM strike_tallies "
-                "WHERE kind = 'night' AND status IN ('ok', 'flagged') "
+                "WHERE kind = ? AND status IN ('ok', 'flagged') "
                 "AND night IS NOT NULL AND night >= ? "
                 "ORDER BY night DESC, posted_at DESC, rowid DESC",
-                (start,),
+                (kind, start),
             ).fetchall()
         kept: dict[str, dict[str, Any]] = {}
         for row in rows:
@@ -1388,6 +1399,27 @@ class EventStore:
                 "reader": row[8],
             }
         return tuple(kept[night] for night in sorted(kept))
+
+    def strike_posts_read_by_other(self, reader: str) -> tuple[dict[str, Any], ...]:
+        """Every stored post whose newest reading was made by another reader.
+
+        The input to `mavo kpszsu --reread` (D-070): the raw text a row keeps
+        is the evidence, so a rule change re-reads it from here rather than
+        from the network. A post is listed once, by its newest row, so a post
+        already re-read is not read again, and a post edited after it was
+        stored is listed by the text it carries now.
+        """
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT post_id, posted_at, raw_text, reader FROM strike_tallies "
+                "ORDER BY post_id, posted_at DESC, rowid DESC"
+            ).fetchall()
+        newest: dict[int, dict[str, Any]] = {}
+        for row in rows:
+            newest.setdefault(int(row[0]), {
+                "post_id": int(row[0]), "posted_at": row[1],
+                "raw_text": row[2], "reader": row[3]})
+        return tuple(one for _, one in sorted(newest.items()) if one["reader"] != reader)
 
     def count_strike_tallies(self) -> int:
         with closing(self._connect()) as conn:

@@ -603,8 +603,9 @@ def test_the_corpus_folds_into_the_three_windows_as_measured(
     assert value is not None
     assert value["latest_night"] == "2026-09-22"
     assert value["as_of_date"] == "2026-09-22"
-    windows = {one["days"]: one for one in value["windows"]}
-    assert sorted(windows) == [7, 30, 90]
+    windows = {one["days"]: one for one in value["windows"] if not one["since_start"]}
+    assert [one["days"] for one in value["windows"]] == [7, 30, 90, 180, 91], (
+        "the calendar windows shortest first, then the one from the start")
     assert windows[7]["start"] == "2026-09-16" and windows[7]["end"] == "2026-09-22"
     assert windows[7]["downed"] == {
         "sum": 842, "nights": 7, "complete": True,
@@ -616,8 +617,8 @@ def test_the_corpus_folds_into_the_three_windows_as_measured(
     assert windows[90]["downed"] == {
         "sum": 12034, "nights": 89, "complete": False,
         "max": 524, "max_night": "2026-07-02"}
-    assert len(value["nights"]) == 90, "the series spans the longest window"
-    assert value["nights"][0]["night"] == "2026-06-25"
+    assert len(value["nights"]) == 91, "the series spans the record (D-070)"
+    assert value["nights"][0]["night"] == "2026-06-24" == value["record_start"]
     assert value["nights"][-1]["night"] == "2026-09-22"
 
 
@@ -774,3 +775,201 @@ def test_a_night_read_without_a_figure_is_not_a_night_nobody_read(
         "read, and neither figure survives their own wording: a missile with "
         "no number stands in the headline and another in the launched list")
     assert all(one["read"] for one in value["nights"]), "the corpus has no hole"
+
+
+# --- half a year, the whole record, and the days (D-070) --------------------
+
+def test_half_a_year_over_a_shorter_record_says_how_much_of_it_is_held(
+    tmp_path: Path,
+) -> None:
+    """Read off the recordings: the record starts on 24.06, so on 22.09 the
+    180 days reach back to 27.03 and the record holds 91 of them. The 89
+    nights before the start are not nights we failed to read, and they are
+    not in the series at all; the sum is a floor, because the total for the
+    calendar span is not known."""
+    value = strike.history(_corpus_store(tmp_path), T0).value
+    assert value is not None
+    half = next(one for one in value["windows"] if one["days"] == 180)
+    assert (half["start"], half["end"]) == ("2026-03-27", "2026-09-22")
+    assert half["in_record"] == 91 and half["nights_read"] == 91
+    assert half["downed"] == {"sum": 12129, "nights": 90, "complete": False,
+                              "max": 524, "max_night": "2026-07-02"}
+    assert all(one["night"] >= value["record_start"] for one in value["nights"])
+    week = value["windows"][0]
+    assert week["in_record"] == week["days"] == 7
+
+
+def test_the_window_from_the_start_is_as_long_as_the_record(tmp_path: Path) -> None:
+    """06-24 to 09-22 is 91 nights, and the window over them is the last one
+    the producer sends. Its sum is the 180-day sum on this record, because
+    both hold the same nights, and it is still incomplete: 01.07 gave no
+    figure."""
+    value = strike.history(_corpus_store(tmp_path), T0).value
+    assert value is not None
+    whole = value["windows"][-1]
+    assert whole["since_start"] is True
+    assert sum(1 for one in value["windows"] if one["since_start"]) == 1
+    assert (whole["days"], whole["start"], whole["end"]) == (91, "2026-06-24", "2026-09-22")
+    assert whole["in_record"] == 91
+    assert whole["downed"]["sum"] == 12129 and whole["downed"]["complete"] is False
+    later = strike.history(_corpus_store(tmp_path), T0 + timedelta(days=4)).value
+    assert later is not None
+    assert later["windows"][-1]["days"] == 94, "the record's span grows with the clock"
+    assert later["windows"][-1]["nights_read"] == 91
+
+
+DAYS_READ = {"2026-08-27": (None, None), "2026-08-28": (79, 103),
+             "2026-08-29": (199, 224), "2026-09-01": (82, 99),
+             "2026-09-12": (336, 410), "2026-09-13": (310, None)}
+
+
+def test_the_days_fold_on_their_own_with_the_figures_read_by_hand(
+    tmp_path: Path,
+) -> None:
+    """Six day summaries, the first on 27.08. The days between them are held
+    by no summary: on a day that is the ordinary case, because the Air Force
+    publishes one on some days only, and the series still carries every one
+    of them."""
+    value = strike.day_history(_corpus_store(tmp_path), T0).value
+    assert value is not None
+    assert value["record_start"] == "2026-08-27"
+    assert value["latest_day"] == "2026-09-13"
+    assert "nights" not in value and "latest_night" not in value
+    days = value["days"]
+    assert days[0]["day"] == "2026-08-27" and days[-1]["day"] == "2026-09-21", (
+        "no day summary for the 22nd is held at 06:00 UTC, so the window ends the day before")
+    assert len(days) == 26
+    held = {one["day"]: (one["downed"], one["launched"]) for one in days if one["read"]}
+    assert held == DAYS_READ
+    assert all(one["downed"] is None and one["check"] is None
+               for one in days if not one["read"])
+    month = next(one for one in value["windows"] if one["days"] == 30)
+    assert month["days_read"] == 6 and month["in_record"] == 26
+    assert month["downed"] == {"sum": 1006, "days": 5, "complete": False,
+                               "max": 336, "max_day": "2026-09-12"}
+    assert value["windows"][-1]["since_start"] is True
+    assert value["windows"][-1]["days"] == 26
+
+
+def test_the_day_block_carries_its_hours_and_never_a_night(tmp_path: Path) -> None:
+    store = _corpus_store(tmp_path)
+    value = strike.day_block(store, T0).value
+    assert value is not None
+    assert value["day"] == "2026-09-13" and "night" not in value
+    assert value["period"] == {"from": "06:30", "to": "18:00"}
+    assert value["downed_total"] == 310
+    assert value["launched_sum"] is None, "an estimate of Banderols has no count"
+    assert value["source_url"] == "https://t.me/kpszsu/78115"
+    night = strike.block(store, T0).value
+    assert night is not None and night["night"] == "2026-09-22", "the two never mix"
+
+
+def test_a_flagged_day_publishes_no_figure_at_all(tmp_path: Path) -> None:
+    """A night keeps its headline when its breakdown is refused, because the
+    headline is theirs. A day has no headline, so every figure on it is our
+    reading, and a reading our own checks refused is not printed."""
+    row = next(row for row in json.loads("[" + ",".join(
+        line for line in CORPUS.read_text(encoding="utf-8").splitlines() if line.strip()) + "]")
+        if row["id"] == "75065")
+    text = row["text"].replace("шість S8000", "вісім S8000")
+    reading = kpszsu.read_message(kpszsu.Message(
+        75065, datetime.fromisoformat(row["posted_at"]).astimezone(UTC), text))
+    assert reading is not None and reading.status == "flagged"
+    stored = strike.row_of(reading)
+    view = strike.day_value({"night": stored.night, "posted_at": stored.posted_at.isoformat(),
+                             "status": stored.status, "tally": stored.tally,
+                             "source_url": stored.source_url},
+                            read_at=T0, stale_error=None)
+    assert view["check"] == "flagged"
+    assert view["downed_total"] is None and view["downed"] is None
+    assert view["launched"] is None and view["launched_sum"] is None
+    assert view["period"] == {"from": "06:30", "to": "19:00"}
+    point = strike.point({"night": stored.night, "status": stored.status,
+                          "tally": stored.tally}, strike.DAY)
+    assert point == {"day": "2026-08-28", "read": True, "downed": None,
+                     "launched": None, "check": "flagged"}
+
+
+def test_the_contract_carries_the_day_keys_only_when_published() -> None:
+    report = compose([], as_of=T0)
+    contract = to_contract(report)
+    assert "strike_day_tally" not in contract and "strike_day_history" not in contract
+    published = replace(report, strike_day=Block(published=True, value=None),
+                        strike_day_history=Block(published=True, value=None))
+    assert to_contract(published)["strike_day_tally"] is None
+    assert to_contract(published)["strike_day_history"] is None
+
+
+def test_a_day_that_cannot_be_composed_leaves_the_night_standing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("MAVO_LOG_FILE", raising=False)
+    _corpus_store(tmp_path)
+
+    def broken(_store: EventStore, _moment: datetime) -> Block:
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr("mavo.cli.measure_strike_day", broken)
+    monkeypatch.setattr("mavo.cli.measure_strike_day_history", broken)
+    state = tmp_path / "state.json"
+    assert main(["report", "--store", str(tmp_path / "events"),
+                 "--json", str(state), "--watch", "--interval", "0",
+                 "--max-cycles", "1"]) == 0
+    payload = json.loads(state.read_text(encoding="utf-8"))
+    assert payload["strike_day_tally"] is None and payload["strike_day_history"] is None
+    assert payload["strike_tally"] is not None and payload["strike_history"] is not None
+    err = capsys.readouterr().err
+    assert "[STRIKE-DAY-FAILED] disk I/O error" in err
+    assert "[STRIKE-DAY-HISTORY-FAILED] disk I/O error" in err
+
+
+def test_a_second_reading_of_a_post_lands_beside_the_first(tmp_path: Path) -> None:
+    """F207. D-056 promised that a rule change re-reads the raw text and the
+    two readings sit side by side; with the post and the text as the whole
+    identity the second reading was dropped by `INSERT OR IGNORE`. The reader
+    is now in the digest, and the newer reading is the one published."""
+    store = _store(tmp_path)
+    row = strike.row_of(_reading("78115"))
+    older = replace(row, reader="5", tally={**(row.tally or {}), "downed_sum": None})
+    assert store.append_strike_tallies([older]) == 1
+    assert older.digest() != row.digest()
+    assert store.append_strike_tallies([row]) == 1
+    assert store.count_strike_tallies() == 2
+    newest = store.newest_strike("day")
+    assert newest is not None and newest["reader"] == str(kpszsu.READER_VERSION)
+
+
+def test_reread_reads_every_post_an_older_reader_read_and_then_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The install step. A store whose rows were read by reader 5 holds the
+    days with the sky in them; `--reread` reads them again from the text the
+    rows keep, reaches no network, and a second run has nothing to do."""
+    store = _store(tmp_path)
+
+    def as_reader_5(row: strike.TallyRow) -> strike.TallyRow:
+        # Reader 5 wrote neither key: what a production row holds today.
+        tally = {key: value for key, value in (row.tally or {}).items()
+                 if key not in ("downed_sum", "period")}
+        return replace(row, reader="5", tally=tally if row.tally is not None else None)
+
+    store.append_strike_tallies(
+        [as_reader_5(strike.row_of(reading)) for reading in _corpus_readings()])
+    store.record_read(strike.FEED, kpszsu.SOURCE_URL, T0, 20, 0, first_id=1, last_id=20)
+    before = strike.day_history(store, T0).value
+    assert before is not None
+    assert all(one["downed"] is None for one in before["days"]), (
+        "a reader-5 day carries no figure the day keys may publish")
+    path = str(tmp_path / "events")
+    assert main(["kpszsu", "--reread", "--store", path]) == 0
+    first = capsys.readouterr().out
+    assert "reread posts=98 reader=6" in first and "stored=98" in first
+    assert main(["kpszsu", "--reread", "--store", path]) == 0
+    assert "reread posts=0" in capsys.readouterr().out
+    assert store.count_strike_tallies() == 196
+    value = strike.day_history(store, T0).value
+    assert value is not None
+    assert {one["day"]: (one["downed"], one["launched"])
+            for one in value["days"] if one["read"]} == DAYS_READ
+    assert main(["kpszsu", "--reread"]) == 2, "it reads the store or nothing"

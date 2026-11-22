@@ -1,6 +1,6 @@
 # Deployment profile
 
-Version: 1.63 / 2026-11-01
+Version: 1.64 / 2026-11-22
 Status: **running, and read from the host.** The producer has run unattended
 on `vm-mavo` since 2026-08-11 as systemd timers starting `oneshot` services,
 beside one continuous report loop that writes the contract (D-031). There is
@@ -12,7 +12,7 @@ are kept as the reasoning behind the shape, not as a description of it.
 
 ## What is installed on the hosts, and how far behind it is
 
-Host state measured: 2026-10-18
+Host state measured: 2026-11-22
 
 **This section is the state. The rest of this document is the shape**, and the
 two diverged silently once already (F102), which is why the line above exists
@@ -25,10 +25,12 @@ rather than trust it: `gcloud compute ssh vm-mavo --tunnel-through-iap`, then
 `systemctl cat`, `systemctl list-timers`, `sudo journalctl -u <unit>`, and the
 installed package read through its own interpreter.
 
-**The reading this date stands on is Appendix A**, at the end of this
-document: the whole host, read once on 2026-10-18 from 16:06:14 UTC, read-only,
-with the source of every figure. The tables in this section are the parts of it
-a deploy acts on. **The install of 0.61.0.0 followed that reading the same
+**The reading this date stands on is Appendix C**, at the end of this
+document: the whole host, read once on 2026-11-22 from 20:57:56 UTC, read-only,
+before the install of 0.63.2.0, with the source of every figure. The tables in
+this section are the parts of it a deploy acts on, and every row below names
+that reading or says what it did not re-read. Appendix A, the reading of
+2026-10-18, is kept as read. **The install of 0.61.0.0 followed that reading the same
 evening and was read on 2026-10-19**, partly, in its own section below; as
 with the partial readings of 2026-09-27 and 2026-09-28, it updates the rows it
 re-read and does not move the date. The reading before Appendix A, of
@@ -36,9 +38,14 @@ re-read and does not move the date. The reading before Appendix A, of
 described the installs of 2026-09-09 and 2026-09-19 (F184), and the release
 that moves the date is the release that re-reads every row it covers.
 
-### Units, and there are nine services and seven timers
+### Units, and there are eleven services and nine timers
 
-**Nine from 0.61.0.0**, when the `mavo-analysis` pair joined the eight
+**Eleven at the reading of 2026-11-22** (Appendix C, `systemctl list-timers`
+and the unit files): the `mavo-rcb-audit` pair joined at the install of
+0.63.1.0 (D-068), and `mavo-telemetry`, the operator's export of host state,
+was installed beside them from outside this repository. Every row is re-read
+on that date: cadence from the timer and its drop-ins, spacing from the last
+forty hours of `feed_attempts`. Before that: **nine from 0.61.0.0**, when the `mavo-analysis` pair joined the eight
 services and six timers of 0.56.0.0
 `[measured 2026-10-19, systemctl list-timers and systemctl cat]`; eight from
 0.56.0.0, when `mavo-kpszsu` joined
@@ -55,36 +62,38 @@ they name 0.61.0.0, are from the partial reading of 2026-10-19.
 
 | Unit | Type | Cadence | What it does |
 | --- | --- | --- | --- |
-| `mavo-collect-api.service` | `oneshot`, `User=mavo` | `mavo-collect-api.timer`, 120 s with no randomised delay; start to start a median of 121.0 s and a maximum of 121.6 s over 1,191 polls, one of them refused | **the primary source since D-040**: one API poll into `/var/lib/mavo/events`, snapshot at `/var/lib/mavo/ukrainealarm.snapshot.json`, freshness ceiling 360 s |
-| `mavo-collect.service` | `oneshot`, `User=mavo` | `mavo-collect.timer`, 30 s plus up to 5 s, `AccuracySec=1s`; a median of 33.0 s and a maximum of 36.4 s over 4,367 | the watchman: one channel poll into the same store, so a returned publisher lands labelled |
-| `mavo-rso.service` | `oneshot`, `User=mavo` | `mavo-rso.timer`, **60 s plus up to 10 s from the host's drop-in of 2026-09-30** over the unit's 900 s plus up to 60 (Appendix A); per address a median of 65.1 s and a maximum of 86.0 s, 10,995 reads at five addresses, 9 refused | reads the six RSO categories into `communiques` and each address's list into `feed_snapshots`, behind the all-categories canary from 0.62.0.0 (D-053, D-054, D-065) |
-| `mavo-airspace.service` | `oneshot`, `User=mavo` | `mavo-airspace.timer`, 300 s plus up to 30 s; a median of 315.4 s and a maximum of 331.0 s over 456 | reads PAŻP's updated plan into `airspace_zones` and its list into `feed_snapshots` (D-053, D-054) |
-| `mavo-kpszsu.service` | `oneshot`, `User=mavo` | `mavo-kpszsu.timer`, 300 s plus up to 30 s; a median of 315.1 s and a maximum of 330.1 s over 456, the first reading of it | reads the Air Force's summaries from `@kpszsu` into `strike_tallies` (D-056); it replaces the corpus sampler that read the same page at the same cadence from the operator's home directory |
-| `mavo-push.service` | `oneshot`, `User=mavo` | `mavo-push.timer`, 30 s plus up to 15 s, `AccuracySec=1s`; 3,801 runs in forty hours at the reading of 2026-09-21, one every 38 s on average; its journal holds no failure since 2026-10-05 | pushes `state.json` and `feed.json` to the site, and from 2026-09-28 `timeline.json` after each rewrite of it (the reading of that date, below); from the install of 0.61.0.0 `analysis.json` the same way, through the drop-in `four-files.conf` `[measured 2026-10-19, the drop-in's name]` |
-| `mavo-analysis.service` | `oneshot`, `User=mavo` | `mavo-analysis.timer`, 3,600 s plus up to 60 s; `ExecStart` and `OnUnitActiveSec` as quoted in the section on installing 0.61.0.0, and the timer's last and next runs an hour apart at the reading `[measured 2026-10-19]` | writes `/var/lib/mavo/analysis.json` once per run from the store (D-064), in about ten seconds a run; the push sends it to the site |
-| `mavo-report.service` | `simple`, `User=mavo`, one process since the install of 0.61.0.0 at 2026-10-18 20:19:55 UTC `[measured 2026-10-19, ActiveEnterTimestamp]` | continuous, `--interval 30` with `--feed`, and from 2026-09-28 `--timeline` on every tenth cycle, from the one drop-in | writes the report |
-| `mavo-adsb.service` | `simple`, `User=mavo-adsb`, running since 2026-08-27 16:26:52 UTC | continuous | the sampler, `mavo-adsb` repository |
+| `mavo-collect-api.service` | `oneshot`, `User=mavo` | `mavo-collect-api.timer`, 120 s with no randomised delay; start to start a median of 121.0 s and a maximum of 121.5 s over 1,192 polls, none refused `[measured 2026-11-22, Appendix C]` | **the primary source since D-040**: one API poll into `/var/lib/mavo/events`, snapshot at `/var/lib/mavo/ukrainealarm.snapshot.json`, freshness ceiling 360 s |
+| `mavo-collect.service` | `oneshot`, `User=mavo` | `mavo-collect.timer` from its unit's 120 s, moved by the drop-ins `interval.conf` and `zz-calendar.conf` (554 B and 71 B, not quoted); a median of 30.0 s and a maximum of 35.3 s over 4,801, one refused `[measured 2026-11-22]` | the watchman: one channel poll into the same store, so a returned publisher lands labelled |
+| `mavo-rso.service` | `oneshot`, `User=mavo` | `mavo-rso.timer`, the unit's 900 s plus up to 60 moved by the drop-ins `interval.conf` and `zz-calendar.conf` (507 B and 91 B, not quoted; the 60 s of 2026-09-30 is Appendix A's reading of the first); 16,800 reads and 399 refusals in forty hours, a refusal in 42, against 10,986 and 9 at Appendix A; the longest pause between runs 69.5 s `[measured 2026-11-22]`; spacing per address was not computed by this reading | reads the six RSO categories into `communiques` and each address's list into `feed_snapshots`, behind the all-categories canary from 0.62.0.0 (D-053, D-054, D-065) |
+| `mavo-airspace.service` | `oneshot`, `User=mavo` | `mavo-airspace.timer`, 300 s plus up to 30 s; a median of 315.0 s and a maximum of 330.1 s over 456, none refused `[measured 2026-11-22]` | reads PAŻP's updated plan into `airspace_zones` and its list into `feed_snapshots` (D-053, D-054) |
+| `mavo-kpszsu.service` | `oneshot`, `User=mavo` | `mavo-kpszsu.timer`, 300 s plus up to 30 s; a median of 316.0 s and a maximum of 330.2 s over 457, none refused `[measured 2026-11-22]` | reads the Air Force's summaries from `@kpszsu` into `strike_tallies` (D-056) |
+| `mavo-push.service` | `oneshot`, `User=mavo` | `mavo-push.timer` (151 B) and the drop-ins `interval.conf` and `zz-calendar.conf` (566 B and 71 B), none quoted; its journal holds 14,681 lines in the 24 hours to the reading and none carries `FAILED`, `Traceback` or `error` `[measured 2026-11-22]` | pushes `state.json` and `feed.json` to the site, and `timeline.json` and `analysis.json` after each rewrite, through the drop-in `four-files.conf`, 1,816 B, sha256 `2068e760…` (Appendix C) |
+| `mavo-analysis.service` | `oneshot`, `User=mavo` | `mavo-analysis.timer`, 3,600 s plus up to 60 s; last run 20:27:15 UTC and next 21:27:23 UTC at the reading `[measured 2026-11-22]` | writes `/var/lib/mavo/analysis.json` once per run from the store (D-064), 618,757 B at the reading; the push sends it to the site |
+| `mavo-report.service` | `simple`, `User=mavo`, one process since the boot of 2026-11-01 16:08:35 UTC, 277,692 kB resident `[measured 2026-11-22, ActiveEnterTimestamp and ps]` | continuous, `--interval 30` with `--feed`, and `--timeline` on every tenth cycle, from the drop-in `interval.conf` (235 B) over the unit's `--interval 120` | writes the report; its journal holds 2,529 lines in 24 hours and none carries `FAILED`, `Traceback` or `error` |
+| `mavo-adsb.service` | `simple`, `User=mavo-adsb`, running since the boot of 2026-11-01 16:08:35 UTC | continuous | the sampler, `mavo-adsb` repository |
+| `mavo-rcb-audit.service` | `oneshot`, `User=mavo` | `mavo-rcb-audit.timer`, every three days plus up to ten minutes; last run 2026-11-22 17:45:31 UTC, next 2026-11-25 `[measured 2026-11-22]` | reconciles the store's RCB air-threat days with gov.pl's list (D-068); `/var/lib/mavo/rcb-audit.json`, 393 B |
+| `mavo-telemetry.service` | `oneshot`, no `User=`, its capability bound to reading | `mavo-telemetry.timer`, every five minutes plus up to 20 s | the operator's export of host state, installed from outside this repository; its drop-in `host.conf` is not quoted. Nothing in this package depends on it |
 
 **There is no daemon and the collector is not one.** A timer plus a `oneshot`
 unit is the supervision mechanism this project actually runs on, and it was
 never a decision until D-031 wrote it down.
 
-### The installed package, as read on 2026-10-18 and re-read on 2026-10-19
+### The installed package, as read on 2026-11-22
 
-**The whole host, read once** (Appendix A), the first full reading since
-2026-09-21, and the rows the install of 0.61.0.0 changed, re-read on
-2026-10-19.
+**The whole host, read once** (Appendix C), the first full reading since
+2026-10-18, before the install of 0.63.2.0.
 
 | | |
 | --- | --- |
-| Installed | `air-alert-early-warning 0.61.0.0` `[measured 2026-10-19, mavo --version and the installed metadata]`, and by content: the sha256 over the 34 installed `mavo/**/*.py` files, each listed as its digest and path and the list sorted by path, is `46d4849b…119555`, the figure `git archive v0.61.0.0` gives, fixed from the tree before the host was read: the host runs that tag byte for byte. Installed on 2026-10-18 at 20:19:55 UTC, the dist-info's modification time and the second the report unit restarted. Superseded row, kept for the record: `0.60.0.0` at the full reading of 2026-10-18, by the same computation `b41fc717…3b5851`, installed 2026-10-05 12:37:17 UTC |
-| Point of return | `events.pre-0.60.0.0`, 198,045,696 B, written 2026-10-05 12:33:56 UTC, the newest of fourteen copies that hold 647,241,728 B between them, 1.9 times the store (Appendix A). 0.61.0.0 moves no schema and owes none; whether a copy was taken at its install was not read |
-| `main` | 0.63.1.0 |
-| Behind by | **four** releases from the `Installed` row's 0.61.0.0: 0.61.0.1, 0.62.0.0, 0.63.0.0 and 0.63.1.0. The host's metadata read 0.63.0.0 on 2026-11-01 `[measured, importlib.metadata on vm-mavo; not a full reading, so the Installed row stays]`, which leaves one install owed: 0.63.1.0 draws announced PAŻP reservations (D-069) and adds `mavo rcb-audit` with its three-day unit pair (D-068, section below). Superseded rows, kept for the record: at 0.63.0.0 it read **three** releases if the host still runs the 0.61.0.0 the `Installed` row names: 0.61.0.1, documents only, 0.62.0.0, and 0.63.0.0, which repairs seven controls the review of 2026-10-25 found broken (F204, D-066, D-067) and owes one `reconcile` (its section below). Whether 0.62.0.0 was installed after its runbook of 2026-10-23 is not read here; the next reading settles it. Superseded rows, kept for the record: at 0.62.0.0 it read **two** releases: 0.61.0.1, documents only, and 0.62.0.0, which walks the sixth RSO category, reads the RCB scope from two addresses and adds the canary that withholds a walk's reads when it cannot vouch for them (D-065, F203). No unit, flag, table or migration line moves; the install is the package and a restart of `mavo-report`, the one loop, since the timers start every other unit fresh. What the install must read: one `mavo-rso` run printing `canary` and `refused=0/7`, then `ts_ingest` of the next RCB air communique against its `created_at`. Superseded rows, kept for the record: at 0.61.0.1 it read **one**, that release, documents only: nothing under `mavo/` moves but the version string, so the host runs the code of `main` and owes no install for it. Superseded rows, kept for the record: at 0.61.0.0 it read **one**, that release, which adds `analysis.json`, written once an hour by a new unit pair and sent as the push unit's fourth file (D-064); before the reading of 2026-10-18 this row read **four** against an `Installed` row read on 2026-09-28; at 0.60.0.0 it read **three** against the same row, the three being 0.58.0.1, 0.59.0.0 and that release, which added `level` to `state.json` and `timeline.json` and two columns to `alert_levels` (D-063), with `events.pre-0.60.0.0` and T93; at 0.59.0.0 it read **two**: 0.58.0.1, documents only, and that release, which adds `pl_rcb_recent` to the contract and moves nothing else on the host, no unit, flag, table or migration line (D-062); its reading is T92's; at 0.58.0.1 **one**, the documents-only release itself; at 0.58.0.0 **one**, counted from an `Installed` row naming 0.57.0.0 that was read on 2026-09-27, before 0.58.0.0 was installed; at 0.57.0.0 **three**, counted from an `Installed` row naming 0.55.3.0 while the host ran 0.57.0.0 from 2026-09-24; at 0.56.0.0 **two**; at 0.55.4.0 **one**; at 0.55.3.0 **six**, counted from an `Installed` row naming 0.55.2.0 while the host had run that version since 2026-09-19; at 0.55.2.5 **five**; at 0.55.2.2 **two**; at 0.55.2.1 **five** and at 0.55.2.0 **four**; at 0.55.1.0 **three**, held on F173 and F174; at 0.55.0.1 **two**, held on F169; at 0.55.0.0 **7**, counted from an `Installed` row naming 0.54.2.0 while the host already ran 0.54.8.0 (F170) |
-| The level stream | `alert_levels` holds 23,182 declarations, 8,960 of them with `first_read` and `last_read`; the earliest `first_read` is 2026-10-05 12:39:18 UTC and `state.json`'s `alert_levels.recorded_since` is 2026-10-05T12:39:18Z, the same second; 32 areas of 32 carry a level at the reading. `Red` 8,143 rows and `Yellow` 15,039, and no third word `[measured, Appendix A]` |
-| The push unit | `four-files.conf` from the install of 0.61.0.0 `[measured 2026-10-19, the drop-in directory's listing]`: `analysis.json` follows the week's rule, sent only after its unit rewrote it, and the push unit's journal records `analysis installed` twice in the two hours to the reading. Before it, `three-files.conf`, 12 lines, sha256 `323729a2…f27c32`, the rule recorded under the reading of 2026-09-28 below. The file names and the rule only, because the unit carries an internal address and a key path |
-| The week | `timeline.json` 2,429,802 B as written at 16:04:50 UTC, more than twice the 1,097,908 B of 2026-09-28, the level on every interval being the difference expected from T93's measurement `[inference]`; its gzipped size was not read |
-| RSO | read every 60 s plus up to 10 by the host's drop-in of 2026-09-30, quoted in Appendix A, while `mavo/liveness.py` still declares 900 s with an outage threshold of 1,800 s and `sources` publishes that cadence: the repository's unit, its liveness declaration and a decision entry for the change are still owed, and `communiques` grew from 9.1 MB on 2026-09-21 to 151.4 MB, 45% of the store |
+| Installed | `air-alert-early-warning 0.63.1.0` `[measured 2026-11-22, mavo --version and the one dist-info]`: RECORD written 2026-11-01 13:36:07 UTC, 83 files, 47 of them hashed and all 47 matching. By content: the sha256 over the 35 installed `mavo/**/*.py` files, each as its path, a NUL and its bytes, sorted by path, is `3f26de46…048436`, and the same computation over `git archive v0.63.1.0` gives the same figure: the host runs that tag byte for byte. Superseded row, kept for the record: `0.61.0.0` at the reading of 2026-10-19, by Appendix A's computation `46d4849b…119555`, installed 2026-10-18 20:19:55 UTC |
+| Point of return | `events.pre-0.60.0.0`, 198,045,696 B, written 2026-10-05 12:33:56 UTC, still the newest: sixteen files match `events.pre-*` and hold 647,274,496 B, fourteen copies and the `-shm` and `-wal` beside `pre-0.55.2.0` `[measured 2026-11-22]`. No copy was taken at the installs of 0.61.0.0 to 0.63.1.0, none of which moved the schema; 0.63.2.0 moves none either, and the rows `--reread` adds are new rows beside the old ones |
+| `main` | 0.63.2.0 |
+| Behind by | **one** release from the `Installed` row's 0.63.1.0: 0.63.2.0, which publishes the day summaries and the longer strike windows (D-070) and owes one `mavo kpszsu --reread` (its section below). Superseded rows, kept for the record: before the reading of 2026-11-22 this row read **five** from an `Installed` row of 0.61.0.0; at 0.63.1.0 it read **four**. The host's metadata read 0.63.0.0 on 2026-11-01 `[measured, importlib.metadata on vm-mavo; not a full reading, so the Installed row stays]`, which leaves one install owed: 0.63.1.0 draws announced PAŻP reservations (D-069) and adds `mavo rcb-audit` with its three-day unit pair (D-068, section below). Superseded rows, kept for the record: at 0.63.0.0 it read **three** releases if the host still runs the 0.61.0.0 the `Installed` row names: 0.61.0.1, documents only, 0.62.0.0, and 0.63.0.0, which repairs seven controls the review of 2026-10-25 found broken (F204, D-066, D-067) and owes one `reconcile` (its section below). Whether 0.62.0.0 was installed after its runbook of 2026-10-23 is not read here; the next reading settles it. Superseded rows, kept for the record: at 0.62.0.0 it read **two** releases: 0.61.0.1, documents only, and 0.62.0.0, which walks the sixth RSO category, reads the RCB scope from two addresses and adds the canary that withholds a walk's reads when it cannot vouch for them (D-065, F203). No unit, flag, table or migration line moves; the install is the package and a restart of `mavo-report`, the one loop, since the timers start every other unit fresh. What the install must read: one `mavo-rso` run printing `canary` and `refused=0/7`, then `ts_ingest` of the next RCB air communique against its `created_at`. Superseded rows, kept for the record: at 0.61.0.1 it read **one**, that release, documents only: nothing under `mavo/` moves but the version string, so the host runs the code of `main` and owes no install for it. Superseded rows, kept for the record: at 0.61.0.0 it read **one**, that release, which adds `analysis.json`, written once an hour by a new unit pair and sent as the push unit's fourth file (D-064); before the reading of 2026-10-18 this row read **four** against an `Installed` row read on 2026-09-28; at 0.60.0.0 it read **three** against the same row, the three being 0.58.0.1, 0.59.0.0 and that release, which added `level` to `state.json` and `timeline.json` and two columns to `alert_levels` (D-063), with `events.pre-0.60.0.0` and T93; at 0.59.0.0 it read **two**: 0.58.0.1, documents only, and that release, which adds `pl_rcb_recent` to the contract and moves nothing else on the host, no unit, flag, table or migration line (D-062); its reading is T92's; at 0.58.0.1 **one**, the documents-only release itself; at 0.58.0.0 **one**, counted from an `Installed` row naming 0.57.0.0 that was read on 2026-09-27, before 0.58.0.0 was installed; at 0.57.0.0 **three**, counted from an `Installed` row naming 0.55.3.0 while the host ran 0.57.0.0 from 2026-09-24; at 0.56.0.0 **two**; at 0.55.4.0 **one**; at 0.55.3.0 **six**, counted from an `Installed` row naming 0.55.2.0 while the host had run that version since 2026-09-19; at 0.55.2.5 **five**; at 0.55.2.2 **two**; at 0.55.2.1 **five** and at 0.55.2.0 **four**; at 0.55.1.0 **three**, held on F173 and F174; at 0.55.0.1 **two**, held on F169; at 0.55.0.0 **7**, counted from an `Installed` row naming 0.54.2.0 while the host already ran 0.54.8.0 (F170) |
+| The level stream | `alert_levels` holds 47,595 rows, the first ingested 2026-09-09 11:21:48 UTC and the newest at the reading `[measured 2026-11-22, row count and span only]`; the split by word and the `first_read` figures were not re-read. At Appendix A: 23,182 declarations, `Red` 8,143 and `Yellow` 15,039 |
+| The push unit | `four-files.conf`, 1,816 B, sha256 `2068e760…` `[measured 2026-11-22]`, the drop-in of the install of 0.61.0.0: `timeline.json` and `analysis.json` are sent only after their units rewrote them, and the process list at the reading shows that rule running. The file names and the rule only, because the unit carries an internal address and a key path |
+| The week | `timeline.json` 2,292,295 B as written at 20:57:15 UTC `[measured 2026-11-22]`, against 2,429,802 B at Appendix A; its gzipped size was not read |
+| RSO | read every run of the drop-ins above while `mavo/liveness.py` still declares 900 s with an outage threshold of 1,800 s and `sources` publishes that cadence: the repository's unit, its liveness declaration and a decision entry for the change are still owed. `communiques` holds 475,555 rows in a store of 733,573,120 B `[measured 2026-11-22]`, against 215,158 rows at Appendix A. A refusal in 42 reads over the last forty hours, against one in 1,221 at Appendix A, is not explained by this reading |
+| The strike tally | `strike_tallies` holds 179 rows, every one read by reader 5: 154 nights from 2026-06-24 with none missing, 134 `ok` and **20 `flagged`** (4 at Appendix A, so 16 since 2026-10-18; why is not read here, and reader 6 reads nights as reader 5 did), 24 rows for 20 days, 1 refused correction `[measured 2026-11-22]`. **Days per month**: 3 in August, 7 in September, 5 in October and 5 in November to the 22nd, so 14 of the 61 days from 2026-09-23 carry a day summary. `state.json` 139,250 B, `strike_history` 8,787 B at 90 nights |
 
 ### The 0.61.0.0 install, as read on 2026-10-19
 
@@ -1398,6 +1407,23 @@ carries an internal address and a key path.
 **What the first run is read for** is T94's: its one line, the timer's next
 run, and the file's digest on both hosts after the next push.
 
+## Installing 0.63.2.0: the package, a restart, and one re-read (D-070)
+
+No schema move and no unit change. The package and a restart of
+`mavo-report`, then one command, once, so the posts stored by reader 5 are read
+again by reader 6 from the text the store keeps (F206, F207). It reaches no
+network. A second run prints `reread posts=0`.
+
+```
+sudo -u mavo /opt/mavo/venv/bin/mavo kpszsu --reread --store /var/lib/mavo/events
+```
+
+What the install must read afterwards: `strike_day_tally` and
+`strike_day_history` in `state.json`, `strike_history.windows[]` with five
+entries and the last one `since_start`, and the count of day rows per month in
+`strike_tallies`, which is the first measurement of how often the Air Force
+publishes a day since 2026-09-22.
+
 ## Installing 0.63.1.0: the package, a restart, and the audit every three days (D-068)
 
 The package and a restart of `mavo-report`, as for 0.63.0.0, then one unit pair
@@ -1444,6 +1470,87 @@ the measurement of how many there were, then with `--apply`.
 which is the first sight of the canary's second side on the real feed;
 `state.json` for integer `counts_24h` under `ok`; and the `reconcile` dry
 run's count, written here when it is read.
+
+## Appendix C. `vm-mavo` read in full, 2026-11-22
+
+**What this is.** The whole host, read once from 20:57:56 UTC on 2026-11-22 by
+one read-only script piped over the SSH control channel into
+`sudo /opt/mavo/venv/bin/python -`, its output sent straight to the operator's
+machine: 327 lines ending in a digest of every line above it (`6b9283cf…3c5885`).
+The script, sha256 `0e993230…e556cd5f`, writes nothing and makes no network
+request, opens the store with `mode=ro`, stats the secrets without opening
+them, fingerprints the push and ADS-B units rather than quoting them, and
+masks every dotted quad. It is not in this tree, for D-038's reason. Every
+figure is `[measured]` at that moment.
+
+### C.1 The machine
+
+Debian GNU/Linux 12 (bookworm), kernel 6.1.0-54-cloud-amd64, **booted
+2026-11-01 16:08:28 UTC**, a new boot since Appendix A's (6.1.0-51, booted
+2026-08-11). Clock `Etc/UTC`, NTP synchronised. Python 3.11.2, SQLite 3.40.1.
+Two CPUs at a load of 0.3; 2,072,412,160 B of memory, 571,301,888 B available.
+Disk: 10,330,861,568 B, 5,451,083,776 B used, 4,332,896,256 B free.
+
+### C.2 The package
+
+`mavo 0.63.1.0`, one dist-info, RECORD as in the `Installed` row. The venv is
+`root:root 755`.
+
+### C.3 Units and timers
+
+Nine timers, all `mavo-*`, every one with a run inside its cadence at the
+reading; `systemctl --failed` lists nothing. The units are the table above,
+read from their files; the drop-ins are named with their sizes and digests in
+the script's output and not quoted here.
+
+### C.4 Paths and permissions
+
+`/etc/mavo/rso-cap.secret` `root` 600, 40 B; `/etc/mavo/ukrainealarm.key`
+`mavo` 600, 41 B. Under `/var/lib/mavo`: the store 733,573,120 B; `state.json`
+139,250 B and `feed.json` 309,710 B, both 11 s old; `timeline.json`
+2,292,295 B, 41 s old; `analysis.json` 618,757 B, 1,813 s old; `run.jsonl`
+rotated at about 8 MB into five generations, the oldest of 2026-10-24.
+
+### C.5 The store
+
+| Table | Rows | Span of `ts_ingest` (or `started_at`) |
+| --- | --- | --- |
+| `communiques` | 475,555 | 2026-09-19 to the reading |
+| `feed_attempts` | 778,655 | 2026-08-29 to the reading |
+| `events` | 105,967 | 2026-08-11 to the reading |
+| `alert_levels` | 47,595 | 2026-09-09 to the reading |
+| `airspace_zones` | 25,212 | 2026-09-19 to 2026-11-22 19:56 |
+| `feed_snapshots` | 5,660 | no ingest column |
+| `kind_events` | 1,920 | 2026-08-11 to 2026-09-07 |
+| `airspace_geometries` | 655 | 2026-09-19 to 2026-11-22 06:01 |
+| `strike_tallies` | 179 | 2026-09-22 to 2026-11-22 06:04 |
+
+Forty hours of `feed_attempts`: the channel 4,801 reads and 1 refusal; the API
+1,192 and none; RSO 16,800 and 399; PAŻP 456 and none; `@kpszsu` 457 and none.
+
+### C.6 The contract
+
+`v` 3, `state` `ok`, 21 keys. The largest: `pl_airspace` 52,755 B, `areas`
+17,372 B, `strike_history` 8,787 B with windows 7, 30 and 90 and 90 nights.
+No `strike_day_tally`, as 0.63.1.0 publishes none.
+
+### C.7 The journal
+
+24 hours: `mavo-report` 2,529 lines, `mavo-kpszsu` 1,101, `mavo-push` 14,681,
+`mavo-collect-api` 8,956, and no line in any of them carries `FAILED`,
+`Traceback` or `error`.
+
+### C.8 Processes
+
+The report loop as quoted in the units table, PID 386, up since the boot; the
+push unit's shell and its first `ssh` at the instant of reading.
+
+### C.9 What this reading does not establish
+
+Why RSO refused one read in 42 over these forty hours; why 16 nights were
+flagged since 2026-10-18; the split of `alert_levels` by word; spacing per RSO
+address; the gzipped sizes of the week and the analysis; and anything about
+`vm-site`.
 
 ## Appendix A. `vm-mavo` read in full, 2026-10-18
 

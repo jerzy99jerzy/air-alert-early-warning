@@ -431,3 +431,121 @@ def test_a_missile_named_without_a_class_is_kept_as_other() -> None:
 def test_an_empty_post_is_not_a_summary() -> None:
     assert kpszsu.classify_message("") is None
     assert kpszsu.classify_message("  \n \n") is None
+
+
+# --- the day summaries (reader 6, D-070) ------------------------------------
+#
+# Read by hand on 2026-11-22, before reader 6 ran on them, and written down
+# here in that order. Until 0.63.2.0 no day was published, so nothing checked
+# a day: three of the six carried their sentence about the sky at the hour of
+# writing as a launched or a downed item (F206), and none of the six could be
+# flagged by anything. An estimate (`близько 140`) is an item with no count,
+# as it is on a night: their word made it approximate, and a count we print
+# is one they gave.
+
+A = True
+DAYS: dict[str, dict[str, object]] = {
+    "74866": dict(day="2026-08-27", period=("07:00", "19:00"), as_of="19:00",
+                  launched=[("drone", N, A)], downed=[("drone", N, A)],
+                  launched_sum=N, downed_sum=N),
+    "75065": dict(day="2026-08-28", period=("06:30", "19:00"), as_of="19:00",
+                  launched=[("banderol", 7, False), ("drone", 96, False)],
+                  downed=[("banderol", 6, False), ("drone", 73, False)],
+                  launched_sum=103, downed_sum=79),
+    "75261": dict(day="2026-08-29", period=("06:30", "18:00"), as_of="18:20",
+                  launched=[("drone", 224, False)], downed=[("drone", 199, False)],
+                  launched_sum=224, downed_sum=199),
+    "75795": dict(day="2026-09-01", period=("06:30", "18:00"), as_of="18:30",
+                  launched=[("drone", 99, False)], downed=[("drone", 82, False)],
+                  launched_sum=99, downed_sum=82),
+    "77970": dict(day="2026-09-12", period=("06:30", "18:00"), as_of="18:00",
+                  launched=[("drone", 410, False)], downed=[("drone", 336, False)],
+                  launched_sum=410, downed_sum=336),
+    "78115": dict(day="2026-09-13", period=("06:30", "18:00"), as_of="18:00",
+                  launched=[("drone", 323, False), ("banderol", N, A)],
+                  downed=[("drone", 310, False)],
+                  launched_sum=N, downed_sum=310),
+}
+
+
+def _day(post: str) -> Tally:
+    for row in _corpus():
+        if row["id"] == post:
+            tally = kpszsu.parse(row["text"], datetime.fromisoformat(row["posted_at"]))
+            assert tally is not None and tally.kind == "day", post
+            return tally
+    raise AssertionError(post)
+
+
+def test_every_day_in_the_corpus_is_one_read_by_hand() -> None:
+    days = [post for post, tally in _corpus_tallies() if tally.kind == "day"]
+    assert days == sorted(DAYS), "a day the corpus holds and nobody read by hand"
+
+
+@pytest.mark.parametrize("post", sorted(DAYS))
+def test_a_day_reads_to_the_figures_read_by_hand(post: str) -> None:
+    want, tally = DAYS[post], _day(post)
+    assert tally.night == date.fromisoformat(str(want["day"]))
+    assert tally.period == want["period"]
+    assert tally.as_of is not None
+    assert tally.as_of.astimezone(kpszsu.KYIV).strftime("%H:%M") == want["as_of"]
+    assert [(i.cls, i.count, i.approx) for i in tally.launched] == want["launched"]
+    assert [(i.cls, i.count, i.approx) for i in tally.downed] == want["downed"]
+    assert kpszsu.launched_sum(tally) == want["launched_sum"]
+    assert kpszsu.downed_sum(tally) == want["downed_sum"]
+    assert tally.ok, tally.checks
+
+
+def test_the_sky_at_the_hour_of_writing_is_never_an_item() -> None:
+    """F206. 75065 put ten jets in the air at 19:00 on the launched side, and
+    75261 and 75795 put the ten in the air on the downed side, beside the
+    figure they belong next to and in the same class, so no check could see
+    them. The sentence goes; the hour it carries stays as `as_of`."""
+    text = next(row["text"] for row in _corpus() if row["id"] == "75261")
+    cut = kpszsu.drop_in_air(kpszsu.clean(text))
+    assert "повітряному просторі" not in cut
+    assert "199 ударних БпЛА" in cut and "Не ігноруйте тривогу" in cut
+    assert kpszsu.drop_in_air("Станом на 18.00 у повітряному просторі 5 БпЛА") == ""
+
+
+def test_a_period_is_read_and_never_assumed() -> None:
+    assert kpszsu.day_period("протягом дня 1 вересня (із 6.30 до 18.00) ...") == (
+        "06:30", "18:00")
+    assert kpszsu.day_period("протягом дня 27 серпня (з 7:00 по 19:00)") == (
+        "07:00", "19:00")
+    assert kpszsu.day_period("протягом дня 27 серпня противник") is None
+    assert kpszsu.day_period("протягом дня 2 серпня (із 26.30 до 18.00)") is None
+    assert _tally("66440").period is None, "a night is not read for one"
+
+
+DAY_CHECKS_FIRE = [
+    ("75261", (("збито/подавлено 199 ударних БпЛА", "збито/подавлено усі цілі"),),
+     "no downed items"),
+    ("75261", (("противник атакував Україну", "Україну атаковано"),),
+     "no launched items"),
+    ("75065", (("шість S8000", "вісім S8000"),), "banderol: 8 downed against 7 launched"),
+    ("75261", (("збито/подавлено 199 ударних БпЛА", "збито/подавлено ударні БпЛА"),),
+     "1 downed items without a count"),
+]
+
+
+@pytest.mark.parametrize(("post", "edits", "reason"), DAY_CHECKS_FIRE)
+def test_every_day_check_fires_on_a_recording_altered_in_one_figure(
+        post: str, edits: tuple[tuple[str, str], ...], reason: str) -> None:
+    row = next(row for row in _corpus() if row["id"] == post)
+    text = row["text"]
+    for old, new in edits:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    tally = kpszsu.parse(text, datetime.fromisoformat(row["posted_at"]))
+    assert tally is not None and tally.kind == "day"
+    assert reason in tally.checks
+    assert not tally.ok
+
+
+def test_an_estimate_is_not_a_count_we_failed_to_find() -> None:
+    """74866 gives `близько 120` shot down. That is their estimate, and an
+    estimate does not flag the day: the figure is unknown in their words, not
+    lost in ours. A class named with no numeral at all does flag it."""
+    assert _day("74866").ok
+    assert kpszsu.downed_sum(_day("74866")) is None

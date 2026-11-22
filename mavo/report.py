@@ -669,6 +669,13 @@ class Report:
     #: the consumer last night, and one key going `null` must not take the
     #: other with it.
     strike_history: Block | None = None
+    #: The day summaries (D-070), the same pair of blocks for the hours of
+    #: daylight. Two keys of their own rather than fields of the night's,
+    #: because a day covers hours a night also covers and the two are never
+    #: added, and because the Air Force publishes a day on some days only: a
+    #: missing day must not read as a night gone missing.
+    strike_day: Block | None = None
+    strike_day_history: Block | None = None
     #: The last forty-eight hours of RCB air alerts per voivodeship (D-062), a
     #: fifth block on the terms of the fourth and for its reason: the live list
     #: is what paints, and a fold over two days that fails must not take it down.
@@ -1139,6 +1146,8 @@ def compose(
     strike_history: Callable[[datetime], Block] | None = None,
     rcb_recent: Callable[[datetime], Block] | None = None,
     levels: LevelIndex | None = None,
+    strike_day: Callable[[datetime], Block] | None = None,
+    strike_day_history: Callable[[datetime], Block] | None = None,
 ) -> Report:
     """Fold an event log into the current picture.
 
@@ -1324,6 +1333,11 @@ def compose(
         # D-057. A fourth.
         strike_history=(
             strike_history(moment) if strike_history is not None else None
+        ),
+        # D-070. The same two for the day summaries.
+        strike_day=strike_day(moment) if strike_day is not None else None,
+        strike_day_history=(
+            strike_day_history(moment) if strike_day_history is not None else None
         ),
         # D-062. A fifth, over the RCB record the Polish keys above read.
         rcb_recent=rcb_recent(moment) if rcb_recent is not None else None,
@@ -1547,6 +1561,13 @@ def to_contract(report: Report) -> dict[str, object]:
     # other, and the windows can go `null` while the night stands.
     if report.strike_history is not None and report.strike_history.published:
         payload["strike_history"] = report.strike_history.value
+    # D-070. The day summaries, beside the nights and never inside them: a
+    # day covers hours a night also covers, and a key of its own is what keeps
+    # a consumer from adding the two.
+    if report.strike_day is not None and report.strike_day.published:
+        payload["strike_day_tally"] = report.strike_day.value
+    if report.strike_day_history is not None and report.strike_day_history.published:
+        payload["strike_day_history"] = report.strike_day_history.value
     # D-062. Beside `pl_warnings` and not inside it, for D-057's reason: the
     # live list is what paints, and the two days can go `null` while it stands.
     if report.rcb_recent is not None and report.rcb_recent.published:
@@ -1802,6 +1823,8 @@ def publish(
     strike: Callable[[datetime], Block] | None = None,
     strike_history: Callable[[datetime], Block] | None = None,
     rcb_recent: Callable[[datetime], Block] | None = None,
+    strike_day: Callable[[datetime], Block] | None = None,
+    strike_day_history: Callable[[datetime], Block] | None = None,
     timeline_path: Path | None = None,
     timeline: Callable[[Sequence[ThreatEvent], datetime, Horizon | None],
                        dict[str, object] | None]
@@ -1901,7 +1924,8 @@ def publish(
                     events, as_of=clock(), table=table, valid_for_s=valid_for_s,
                     levels=index, history_days=history_days, sources=sources,
                     poland=poland, strike=strike, strike_history=strike_history,
-                    rcb_recent=rcb_recent,
+                    rcb_recent=rcb_recent, strike_day=strike_day,
+                    strike_day_history=strike_day_history,
                 )
             except Exception as failure:  # noqa: BLE001
                 # F204 (P-4). A cycle that cannot compose still publishes:

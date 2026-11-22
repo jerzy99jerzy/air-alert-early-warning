@@ -16,6 +16,28 @@ were never published would be inventing history to satisfy a rule the rule does
 not ask for. Their entries stay below because the defects they record are real.
 The first tag after 0.4.0.0 is v0.5.2.0.
 
+## 0.63.2.0 - 2026-11-22
+
+**The day summaries are published, and the strike series run to half a year
+and to the start of the record** (D-070, F206, F207). Asked for by the
+operator on 2026-11-22.
+
+- **`strike_day_tally` and `strike_day_history`**, the latest day summary and
+  the days in the shape of the night's two keys, with the hours each day names
+  (`period`). Never added to a night: a day ends at 18:00 or 19:00 and the
+  night of the next date begins at 18:00. A flagged day publishes no figure.
+- **Windows 7, 30, 90 and 180 days and the whole record** for nights and days
+  (`since_start`, `record_start`, `in_record`). A window longer than the
+  record says how much of it is held and its sum stays a floor.
+- **Reader 6. A day summary's sentence about the sky at the hour of writing
+  was read as a launched or a downed item** (F206): on 28.08, 29.08 and 01.09,
+  found by reading the six day summaries by hand. A day now carries checks of
+  its own. Nights read as before, all 91.
+- **A second reading of a stored post was dropped** (F207): the digest did
+  not carry the reader, so D-056's "two readings side by side" had never
+  happened. `mavo kpszsu --reread` reads every post an older reader read from
+  the text the store keeps.
+
 ## 0.63.1.0 - 2026-11-01
 
 **The airspace layer was empty on every day off, and nothing compared the RCB

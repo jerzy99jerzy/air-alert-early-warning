@@ -94,6 +94,8 @@ from mavo.sources.ukrainealarm_source import (
 )
 from mavo.store import EventStore, migration_lines
 from mavo.strike import block as measure_strike
+from mavo.strike import day_block as measure_strike_day
+from mavo.strike import day_history as measure_strike_day_history
 from mavo.strike import history as measure_strike_history
 from mavo.timeline import WINDOW_DAYS as TIMELINE_DAYS
 from mavo.timeline import build as build_timeline
@@ -1214,6 +1216,12 @@ def _cmd_kpszsu(args: argparse.Namespace) -> int:
             print(f"[STORE-FAILED] {failure}")
             return 7
         _announce_migrations(store)
+    if args.reread:
+        if store is None:
+            print("--reread needs --store: it reads the raw text the store keeps",
+                  file=sys.stderr)
+            return 2
+        return _kpszsu_reread(store)
     if args.from_file:
         return _kpszsu_from_file(Path(args.from_file), store)
 
@@ -1326,6 +1334,36 @@ def _kpszsu_from_file(path: Path, store: EventStore | None) -> int:
             print(f"[STORE-FAILED] {failure}")
             return 7
     print(f"file={path} lines={len(lines)} unreadable={refused} "
+          f"{_kpszsu_counts(tuple(rows))} stored={stored}")
+    return 0
+
+
+def _kpszsu_reread(store: EventStore) -> int:
+    """Read again, by this reader, every stored post an older reader read (D-070).
+
+    The raw text each row keeps is the evidence, so a rule change reaches the
+    nights and days already stored without a request to the channel. Each new
+    reading lands beside the old one under its own digest (F207), and the
+    queries take the newer, so the old reading stays where it can be compared.
+    Run once after an install that moved `READER_VERSION`; a second run finds
+    nothing to do.
+    """
+    rows: list[strike.TallyRow] = []
+    try:
+        posts = store.strike_posts_read_by_other(str(kpszsu.READER_VERSION))
+        for post in posts:
+            message = kpszsu.Message(
+                int(post["post_id"]),
+                datetime.fromisoformat(str(post["posted_at"])).astimezone(UTC),
+                str(post["raw_text"]))
+            reading = kpszsu.read_message(message)
+            if reading is not None:
+                rows.append(strike.row_of(reading))
+        stored = store.append_strike_tallies(rows)
+    except Exception as failure:  # noqa: BLE001
+        print(f"[STORE-FAILED] {failure}")
+        return 7
+    print(f"reread posts={len(posts)} reader={kpszsu.READER_VERSION} "
           f"{_kpszsu_counts(tuple(rows))} stored={stored}")
     return 0
 
@@ -1448,6 +1486,32 @@ def _cmd_report(args: argparse.Namespace) -> int:
                       file=sys.stderr, flush=True)
                 return STRIKE_FAILED
 
+        # D-070. The day summaries, each block on its own guard for the
+        # reason the windows have theirs: a day that cannot be composed must
+        # not take the night down, nor the night the day.
+        def strike_day_block(moment: datetime) -> StrikeBlock:
+            try:
+                block = measure_strike_day(store, moment)
+                json.dumps(
+                    block.value, ensure_ascii=False, indent=1, allow_nan=False
+                ).encode("utf-8")
+                return block
+            except Exception as failure:  # noqa: BLE001
+                print(f"[STRIKE-DAY-FAILED] {failure}", file=sys.stderr, flush=True)
+                return STRIKE_FAILED
+
+        def strike_day_history_block(moment: datetime) -> StrikeBlock:
+            try:
+                block = measure_strike_day_history(store, moment)
+                json.dumps(
+                    block.value, ensure_ascii=False, indent=1, allow_nan=False
+                ).encode("utf-8")
+                return block
+            except Exception as failure:  # noqa: BLE001
+                print(f"[STRIKE-DAY-HISTORY-FAILED] {failure}",
+                      file=sys.stderr, flush=True)
+                return STRIKE_FAILED
+
         # D-062. Two days of RCB alerts, guarded apart from the live list for
         # D-057's reason: the list is what paints now, and a walk over two days
         # of lists has more ways to fail than one read of one.
@@ -1487,6 +1551,8 @@ def _cmd_report(args: argparse.Namespace) -> int:
             strike=strike_block,
             strike_history=strike_history_block,
             rcb_recent=rcb_recent_block,
+            strike_day=strike_day_block,
+            strike_day_history=strike_day_history_block,
             interval_s=args.interval,
             max_cycles=args.max_cycles,
             valid_for_s=args.valid_for,
@@ -1886,6 +1952,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--store",
         help="append the readings, and log the attempt whether or not it "
              "succeeded. Without it a refusal leaves no trace",
+    )
+    kpszsu_cmd.add_argument(
+        "--reread", action="store_true",
+        help="read again, by this reader, every stored post an older reader "
+             "read, from the text the store keeps. Reaches no network; the "
+             "new readings land beside the old ones (D-070)",
     )
     kpszsu_cmd.set_defaults(func=_cmd_kpszsu)
 

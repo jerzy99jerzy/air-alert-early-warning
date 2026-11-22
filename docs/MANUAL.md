@@ -6,7 +6,7 @@
 > This document is the part of that work you can run.
 
 ```
-Document:  docs/MANUAL.md, version 3.23
+Document:  docs/MANUAL.md, version 3.24
 Audience:  the operator - the person who runs MAVO, reads what it prints, and
            is asked afterwards what it knew and when. Assumes competence, not
            familiarity
@@ -862,6 +862,7 @@ reads as zero messages; a page is those blocks one after another.
 | `--stub` | none | Read a saved page from disk instead of the network. No catch-up either |
 | `--from-file` | none | Read a JSONL of recorded posts, one object per line with `id`, `posted_at` (with an offset) and `text`. This is how the nights already harvested enter the store; it reads a file and reaches nothing, which is the point, because bulk reads run on the operator's machine and never from the production address |
 | `--store` | none | Append the readings and log the attempt whether or not it succeeded. A file read writes rows and no attempt, because it is not a read of the channel |
+| `--reread` | off | Read again, by this reader, every stored post whose newest reading an older reader made, from the raw text the store keeps (D-070). Needs `--store` and reaches no network; the new readings land beside the old ones, and a second run finds nothing to do. Run once after an install that moved the reader version |
 
 **Catch-up, bounded.** The channel receives about 147 posts a day, so a busy
 night can push the morning summary off the first page between two reads. When
@@ -876,18 +877,21 @@ reads one page, because there is nothing to bridge to.
 reasons any of its checks failed; a correction (`Уточнена інформація`),
 refused and kept with its text and no figures. Every other post is counted on
 the attempt row and kept nowhere: the channel is its own archive. Rows are
-keyed on the post and its text, so a re-read of the same page writes nothing
-and an edited post lands beside its earlier reading.
+keyed on the post, its text and the reader that read it, so a re-read of the
+same page writes nothing, an edited post lands beside its earlier reading, and
+so does a reading by a newer reader (F207).
 
 **What is published** is decided when `strike_tally` is composed, in
 `mavo/strike.py`, over rows this command wrote: the latest night only, their
 headline alone when a check failed, and a launched total only when they
-published one or every launched item carries a count.
+published one or every launched item carries a count. The latest day goes to
+`strike_day_tally` on the same rules, with no figure at all when a check
+failed, because a day has no headline (D-070).
 
 | Code | Meaning |
 | --- | --- |
 | 0 | fetched and parsed, whatever it held, including no summary at all; or a file read |
-| 2 | the file named by `--from-file` could not be read |
+| 2 | the file named by `--from-file` could not be read, or `--reread` was given without `--store` |
 | 3 | the channel was unreachable. The attempt is logged first |
 | 7 | the store could not be opened or written |
 
