@@ -3,10 +3,10 @@
 # air-alert-early-warning
 
 [![CI](https://github.com/jerzy99jerzy/air-alert-early-warning/actions/workflows/ci.yml/badge.svg)](https://github.com/jerzy99jerzy/air-alert-early-warning/actions/workflows/ci.yml)
-[![tests 1334](https://img.shields.io/badge/tests-1334-brightgreen)](tests/)
+[![tests 1341](https://img.shields.io/badge/tests-1341-brightgreen)](tests/)
 [![coverage 96.60%](https://img.shields.io/badge/coverage-96.60%25-brightgreen)](Makefile)
 [![harness 28 attacks, 27 mutation-verified](https://img.shields.io/badge/harness-28%20attacks%2C%2027%20mutation--verified-brightgreen)](tests/harness/CATALOGUE.md)
-[![defects logged 182](https://img.shields.io/badge/defects%20logged-182-informational)](docs/METHODOLOGY.md)
+[![defects logged 183](https://img.shields.io/badge/defects%20logged-183-informational)](docs/METHODOLOGY.md)
 [![runtime dependencies 0](https://img.shields.io/badge/runtime%20dependencies-0-blue)](pyproject.toml)
 [![python 3.11 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.14-blue)](pyproject.toml)
 [![licence Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
@@ -873,10 +873,10 @@ reading as authoritative. They are now a gate failure rather than a typo.
 
 | | Files | Lines |
 | --- | --- | --- |
-| Package `mavo/` | 35 | 18,746 |
-| Tests | 85 | 23,265 |
+| Package `mavo/` | 35 | 18,765 |
+| Tests | 85 | 23,338 |
 | Tools | 28 | 8,622 |
-| Documentation | 83 | 40,471 |
+| Documentation | 83 | 40,514 |
 
 **Documentation outweighs the package by more than two to one**, and that ratio is
 deliberate rather than accidental. The product of this project is a measurement,
@@ -887,13 +887,13 @@ confidence interval attached.
 | --- | --- |
 | Runtime dependencies | **0** |
 | Development dependencies | 4 (pytest, pytest-cov, ruff, mypy) |
-| Tests | 1334, of which 28 are scripted attacks |
+| Tests | 1341, of which 28 are scripted attacks |
 | Coverage | 96.60% against a floor of 95, a ratchet that is never lowered |
 | Mutation-verified controls | 27 of 28 attacks; the one without a mutation is printed as unverified on every run |
 | Threat-model rows | 20, each with a control or a named acceptance |
-| Defects logged with their class | 182, the count pinned against the log itself |
+| Defects logged with their class | 183, the count pinned against the log itself |
 | Decisions recorded with reopen conditions | 66, counted from the log itself |
-| Releases | 172 in the changelog; tags are fewer and some are cumulative (A11) |
+| Releases | 173 in the changelog; tags are fewer and some are cumulative (A11) |
 | Corpus | 61,041 posts, contiguous, digest recorded, held outside the tree |
 
 ## Documentation

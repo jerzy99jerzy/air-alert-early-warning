@@ -52,7 +52,9 @@ POST_URL = "https://t.me/kpszsu/{post_id}"
 #: Version 6 (0.63.2.0, D-070) reads the day summaries for publication: their
 #: sentence about what is in the air at the hour of writing is no longer read
 #: as launched or downed, a day carries checks, and its hours are read.
-READER_VERSION = 6
+#: Version 7 (0.63.3.0, F208) knows the second wording of that sentence and
+#: ends a day's downed list where their `Крім того` paragraph begins.
+READER_VERSION = 7
 
 #: The Air Force states its times in Kyiv time and names the night by the
 #: Kyiv date it ends on.
@@ -127,14 +129,20 @@ _FIX = "зафіксовано влучання"
 _DEBRIS = "падіння"
 _ALSO = "а також"
 _CONTINUES = "атака триває"
-_USED = "ворог застосував"
+#: A day's further weapons, named after its counts: `ворог застосував` (78115)
+#: and `ворог завдав удару` (81982). Read as launched, never as downed.
+_USED = ("ворог застосував", "ворог завдав удару")
+#: Where a day's further weapons begin, which is where its downed list ends.
+_BESIDES = "крім того"
 _NOT_REACHED = "не досяг"
 _DIRECTIONS = ("основні напрямки удару", "основний напрямок удару")
 #: A day summary's sentence about the sky at the hour of writing (`Станом на
 #: 18.20 у повітряному просторі спостерігається до 10 ударних ... безпілотників`).
 #: It counts what is still flying, which is neither launched in the period nor
 #: shot down in it, and it sits inside both of the segments a day is read from.
-_IN_AIR = "повітряному просторі"
+#: The second wording (`Близько 30 ударних безпілотників ще в повітрі`) stands
+#: from 2026-10-31 and is F208.
+_IN_AIR = ("повітряному просторі", "ще в повітрі")
 #: The hours a day summary covers, `(із 6.30 до 18.00)` or `(із 7.00 по 19.00)`.
 _PERIOD = re.compile(
     r"протягом дня\s+\d{1,2}\s+[а-яіїєґ']+\s*\(\s*(?:із|з)\s+(\d{1,2})[.:](\d{2})"
@@ -560,15 +568,21 @@ def drop_in_air(text: str) -> str:
     stop, or to the line's end, and `18.20` is not a full stop.
     """
     low = text.lower()
-    i = low.find(_IN_AIR)
+    i = _first(low, _IN_AIR, 0)
     while i >= 0:
         stop = low.rfind(". ", 0, i)
         start = max(stop + 2 if stop >= 0 else 0, low.rfind("\n", 0, i) + 1)
         ends = [k for k in (low.find(". ", i), low.find("\n", i)) if k >= 0]
         end = min(ends) + 1 if ends else len(text)
         text, low = text[:start] + text[end:], low[:start] + low[end:]
-        i = low.find(_IN_AIR, start)
+        i = _first(low, _IN_AIR, start)
     return text
+
+
+def _first(low: str, keys: tuple[str, ...], start: int) -> int:
+    """The position of the earliest of `keys` from `start`, or -1."""
+    found = [k for k in (low.find(key, start) for key in keys) if k >= 0]
+    return min(found) if found else -1
 
 
 def parse(text: str, posted_at: datetime) -> Tally | None:
@@ -598,10 +612,15 @@ def parse(text: str, posted_at: datetime) -> Tally | None:
     if kind == "day":
         # The one day tally in the corpus that names a weapon outside its
         # opening sentence says so with `ворог застосував` (post 78115).
-        launched += _prose_items(_one_sentence(_segment(low, text, _USED, ("\n",))))
+        for used in _USED:
+            launched += _prose_items(_one_sentence(_segment(low, text, used, ("\n",))))
 
     body = text[len(lines[0]):]
-    down_seg = _segment(body.lower(), body, _HEAD, (_FIX, "\n\n\n"))
+    # A day's `Крім того` paragraph names weapons launched beside its counts
+    # (81982: a ballistic missile and Banderols on the eastern axis); read into
+    # the downed list, they were items with no count, and the day was flagged.
+    ends = (_FIX, "\n\n\n", _BESIDES) if kind == "day" else (_FIX, "\n\n\n")
+    down_seg = _segment(body.lower(), body, _HEAD, ends)
     downed = _list_items(down_seg) if "\n-" in down_seg else _prose_items(down_seg)
 
     fix = _one_sentence(_paragraph(low, text, _FIX))

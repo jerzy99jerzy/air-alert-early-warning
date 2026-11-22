@@ -4,7 +4,7 @@ What may be claimed, what was measured, and every defect this repository has
 found in itself.
 
 ```
-Document:  docs/METHODOLOGY.md, version 2.80
+Document:  docs/METHODOLOGY.md, version 2.81
 Audience:  a contributor deciding what a number is allowed to mean, and anyone
            auditing whether this repository is as careful as it says
 Companion: FOUNDATIONS (the assumptions), MECHANISMS (how each control works),
@@ -4800,6 +4800,27 @@ reads the delegating pairs out of `mavo/cli.py`'s imports, reads each module's
 `add_argument` literals, and fails on a flag the subcommand does not accept.
 One direction only, deliberately: a subcommand may add an option its module
 lacks, and `attempts` may yet want one.
+
+### F208, 0.63.3.0. Two more shapes of a day summary, found on the production store the night reader 6 shipped
+
+Found by the install of 0.63.2.0, reading the first day keys it published:
+the newest day carried figures and three in its window did not. The store's
+own text of the twenty days read by reader 6 `[measured 2026-11-22, a
+read-only query on vm-mavo]` showed two shapes the corpus to 2026-09-22 did not
+hold. From 2026-10-31 the sky at the hour of writing is `Близько 30 ударних
+безпілотників ще в повітрі`, not `у повітряному просторі`; F206's cut did not
+know the wording, the sentence became a third downed item with no count, and
+the downed sums of 31 October, 1 and 2 November, which the Air Force stated
+(124, 280, 147), were published as unknown. On 30 September a `Крім того`
+paragraph naming a ballistic missile and Banderols launched on the eastern
+axis was read into the downed list, the day's own check flagged it, and the
+day printed no figure where the Air Force had stated 254. No wrong figure was
+published: the first shape withheld a sum, the second a day. Class: a control
+covers a shape, not a subject, the same as F206 one wording later, and the
+lesson is F206's: the corpus a reader was written on is not the source it
+reads. Reader 7 cuts both wordings of the sky, ends a day's downed list at
+`Крім того` and reads `ворог завдав удару` as launched. The five days are
+recorded in `tests/fixtures/kpszsu/days-later.jsonl` and pinned by hand.
 
 ### F207, 0.63.2.0. A second reading of a stored post was dropped without a sound
 

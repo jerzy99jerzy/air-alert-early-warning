@@ -964,7 +964,7 @@ def test_reread_reads_every_post_an_older_reader_read_and_then_nothing(
     path = str(tmp_path / "events")
     assert main(["kpszsu", "--reread", "--store", path]) == 0
     first = capsys.readouterr().out
-    assert "reread posts=98 reader=6" in first and "stored=98" in first
+    assert f"reread posts=98 reader={kpszsu.READER_VERSION}" in first and "stored=98" in first
     assert main(["kpszsu", "--reread", "--store", path]) == 0
     assert "reread posts=0" in capsys.readouterr().out
     assert store.count_strike_tallies() == 196

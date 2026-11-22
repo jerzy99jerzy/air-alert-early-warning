@@ -16,6 +16,20 @@ were never published would be inventing history to satisfy a rule the rule does
 not ask for. Their entries stay below because the defects they record are real.
 The first tag after 0.4.0.0 is v0.5.2.0.
 
+## 0.63.3.0 - 2026-11-22
+
+**Reader 7: two shapes of a day summary the corpus did not hold** (F208).
+Found the night 0.63.2.0 was installed, on the production store.
+
+- **The sky's second wording**, `… ще в повітрі` from 31 October, is cut like
+  the first; the downed sums of 31.10, 1.11 and 2.11 (124, 280, 147) are
+  published where they were unknown.
+- **A day's `Крім того` paragraph** ends its downed list and its weapons are
+  read as launched (`ворог завдав удару`); 30.09 is no longer flagged and
+  publishes 254.
+- Five days recorded from the store in `tests/fixtures/kpszsu/days-later.jsonl`.
+  The install owes one `mavo kpszsu --reread`.
+
 ## 0.63.2.0 - 2026-11-22
 
 **The day summaries are published, and the strike series run to half a year

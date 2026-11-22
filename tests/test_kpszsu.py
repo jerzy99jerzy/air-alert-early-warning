@@ -549,3 +549,76 @@ def test_an_estimate_is_not_a_count_we_failed_to_find() -> None:
     lost in ours. A class named with no numeral at all does flag it."""
     assert _day("74866").ok
     assert kpszsu.downed_sum(_day("74866")) is None
+
+
+# --- reader 7: the days the store recorded after the corpus (F208) ----------
+#
+# Read off the production store on 2026-11-22 (`raw_text` and `posted_at` of
+# reader 6's rows, through a read-only query) and written down by hand before
+# reader 7 ran on them. 31.10, 1.11 and 2.11 name the sky as `ще в повітрі`,
+# which reader 6 did not know, so their downed sums were unknown where the Air
+# Force had stated them; 30.09 puts weapons launched on the eastern axis in a
+# `Крім того` paragraph that reader 6 read as downed, and the day was flagged.
+
+LATER = FIXTURES / "days-later.jsonl"
+DAYS_LATER: dict[str, dict[str, object]] = {
+    "81982": dict(day="2026-09-30", period=("06:30", "18:30"),
+                  launched=[("drone", 285), ("ballistic", N), ("banderol", N)],
+                  downed=[("drone", 254)], launched_sum=N, downed_sum=254),
+    "91865": dict(day="2026-10-31", period=("06:30", "19:30"),
+                  launched=[("drone", 168), ("banderol", N)],
+                  downed=[("drone", 122), ("banderol", 2)], launched_sum=N, downed_sum=124),
+    "92135": dict(day="2026-11-01", period=("06:30", "19:00"),
+                  launched=[("drone", 326), ("banderol", 6)],
+                  downed=[("drone", 274), ("banderol", 6)], launched_sum=332, downed_sum=280),
+    "92472": dict(day="2026-11-02", period=("06:30", "19:00"),
+                  launched=[("drone", 171), ("banderol", 10)],
+                  downed=[("drone", 139), ("banderol", 8)], launched_sum=181, downed_sum=147),
+    "95558": dict(day="2026-11-12", period=("06:30", "19:00"),
+                  launched=[("drone", 143), ("banderol", N)],
+                  downed=[("drone", 124), ("banderol", 2)], launched_sum=N, downed_sum=126),
+}
+
+
+def _later(post: str) -> Tally:
+    for line in LATER.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if row["id"] == post:
+            tally = kpszsu.parse(row["text"], datetime.fromisoformat(row["posted_at"]))
+            assert tally is not None and tally.kind == "day", post
+            return tally
+    raise AssertionError(post)
+
+
+@pytest.mark.parametrize("post", sorted(DAYS_LATER))
+def test_a_later_day_reads_to_the_figures_read_by_hand(post: str) -> None:
+    want, tally = DAYS_LATER[post], _later(post)
+    assert tally.night == date.fromisoformat(str(want["day"]))
+    assert tally.period == want["period"]
+    assert _pairs(tally.launched) == want["launched"]
+    assert _pairs(tally.downed) == want["downed"]
+    assert kpszsu.launched_sum(tally) == want["launched_sum"]
+    assert kpszsu.downed_sum(tally) == want["downed_sum"]
+    assert tally.ok, tally.checks
+
+
+def test_the_second_wording_of_the_sky_is_cut_too() -> None:
+    """F208. `Понад 20 ударних безпілотників ще в повітрі` is the sky at the
+    hour of writing in the wording of 31.10 to 2.11, and the sentence before
+    it, which carries their downed figures, stays whole."""
+    cut = kpszsu.drop_in_air("збито/подавлено 274 БпЛА, шість S8000. "
+                             "Понад 20 ударних безпілотників ще в повітрі, бойова робота триває!\n"
+                             "Не ігноруйте тривогу!")
+    assert "ще в повітрі" not in cut
+    assert "274 БпЛА, шість S8000." in cut and "Не ігноруйте тривогу!" in cut
+
+
+def test_weapons_named_besides_the_counts_are_launched_and_never_downed() -> None:
+    """81982: `Крім того, ... ворог завдав удару балістичною ракетою та
+    кількома "Бандероль"` names what was launched on the eastern axis, with no
+    count. Reader 6 read it as two downed items without a count and flagged
+    the day, withholding the 254 the Air Force stated."""
+    tally = _later("81982")
+    assert [item.cls for item in tally.downed] == ["drone"]
+    assert {item.cls for item in tally.launched} == {"drone", "ballistic", "banderol"}
+    assert all(item.count is None for item in tally.launched if item.cls != "drone")
