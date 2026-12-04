@@ -195,8 +195,20 @@ NOT_A_THREAT_TERMS: tuple[str, ...] = (
 #: all-clear and ended every earlier threat on its voivodeships, in the live
 #: picture and in the 48-hour register both. Only the publisher's measured
 #: sentence stays; a new term needs its own measured sentence.
+#:
+#: The second body term is such a sentence (D-071, F209). On 2026-12-04 RCB
+#: rewrote a lubelskie alert into its all-clear in place, the body alone
+#: changing: 23571701, raised 21:03, rewritten 21:45:19, title still "ALERT
+#: RCB", `valid_to` still 23:59, body "UWAGA! Odwołano zagrożenie atakiem z
+#: powietrza. Brak zagrożenia na terenie Polski." `[measured in RSO,
+#: 2026-12-04 22:10]`. No all-clear term read it and `z powietrza` did, so the
+#: ended alert painted until midnight. The term is the verb with its object:
+#: `odwołano` alone would read "Odwołano zajęcia w szkołach" inside an alert
+#: as its end, F204's shape, and the negated sentence does not contain it,
+#: because Polish puts a negated object in the genitive ("nie odwołano
+#: zagrożenia").
 ALL_CLEAR_TITLE_TERMS: tuple[str, ...] = ("odwołan",)
-ALL_CLEAR_BODY_TERMS: tuple[str, ...] = ("zakończył się atak",)
+ALL_CLEAR_BODY_TERMS: tuple[str, ...] = ("zakończył się atak", "odwołano zagrożenie")
 
 #: A drill word negated where it stands does not exclude (F178).
 #: `ćwiczeni` is matched as a substring, so "To nie są ćwiczenia", the sentence

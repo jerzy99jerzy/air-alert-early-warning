@@ -1,7 +1,7 @@
 # DECISIONS
 
 ```
-Document:  docs/DECISIONS.md, version 2.43
+Document:  docs/DECISIONS.md, version 2.44
 Audience:  a contributor about to propose something that was already rejected,
            and anyone asking why an obvious approach was not taken
 Companion: MECHANISMS (decisions at the level of one mechanism), FOUNDATIONS
@@ -3327,3 +3327,56 @@ night, about 38 kB a year per kind `[inference]`.
 **Reopen if:** the Air Force starts publishing a day summary every day, which
 would make the blank day a claim about us again; or a day's hours stop being
 stated in its text; or the series outgrows the contract's budget.
+
+## D-071. An all-clear RCB writes in the body alone is read by the sentence RCB wrote on 2026-12-04
+
+Date: 2026-12-04. Status: adopted. Amends D-067, the rule D-055's terms
+follow; settles the review's P-10 for every sentence measured so far. Defect:
+F209. T86 named this case as the one that reopens D-055.
+
+**What happened.** RCB raised an air alert for lubelskie at 21:03 Warsaw
+(23571701) and at 21:45:19 rewrote the record in place into its all-clear.
+The title stayed "ALERT RCB" and `valid_to` stayed 23:59; the body became
+"UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie
+Polski. Dotyczy powiatów: …" `[measured 2026-12-04 22:10 Warsaw, RSO's
+`atak-z-powietrza` list, the record's own stamps]`. No all-clear term read the
+sentence and `z powietrza` did, so `classify` called it a threat: `pl_warnings`
+carried it, `pl_all_clear` was empty, and `pl_rcb_recent` showed the alert
+painted from 21:06:12 with no end `[measured, mavo.org.pl's state.json, the
+same minute]`. Left alone, it paints until `valid_to`.
+
+**Why the old terms missed it.** In the week the store recorded (2026-09-19
+to 26), every lubelskie all-clear said "UWAGA! Zakończył się atak powietrzny
+na Ukrainę. Brak zagrożenia na terenie Polski.": five records, three of them
+read first as the alert and then rewritten, one of those with its title and
+shortcut unchanged and the sentence in the content alone `[measured, the
+recorded week]`. `zakończył się atak` read every one. The shape was already
+the body alone; the sentence is what changed.
+
+**The rule.** `odwołano zagrożenie` joins `zakończył się atak` among the body
+terms. It is the publisher's sentence cut to its verb and object, admitted as
+D-067 requires: the positive fixture is RSO's body byte for byte
+(`tests/fixtures/rso_atak-z-powietrza_2026-12-04.xml`), the negative fixtures
+are an alert that calls off something else ("Odwołano zajęcia w szkołach") and
+the negated sentence. Attacks A30 and A31 guard the two sides, each with a
+mutation the harness kills.
+
+**Rejected.** The bare verb `odwołano`, for D-067's reason: it reads an alert
+that calls off a school day as the alert's end. The whole clause with its
+`atakiem z powietrza`: it is no safer, since an air term must match anyway,
+and it misses the same sentence with another object. `brak zagrożenia na
+terenie polski`, the second sentence both wordings share: D-055 refused
+`brak zagrożenia` because a notice that raises an alert may say it of Poland
+while Ukraine is under attack, and the longer form is that very sentence.
+
+**Not decided here.** P-9 (an exclusion that wins over the whole text) stays
+open. Whether RCB has ended alerts in this wording before 2026-12-04 is read
+from the store before the release goes out, by the runbook's first step; a
+version carrying the term that is not an all-clear stops the release.
+
+**Reopen if:** RCB ends an alert in a sentence no term reads, which paints the
+ended alert until its `valid_to` again; or a notice that raises an alert is
+measured carrying `odwołano zagrożenie`, which would end the alert it raises;
+or the CAP channel MSWiA opened to this project is measured marking these
+rewrites `msgType` Cancel with `references`, which states outright what this
+rule infers from prose.

@@ -16,6 +16,25 @@ were never published would be inventing history to satisfy a rule the rule does
 not ask for. Their entries stay below because the defects they record are real.
 The first tag after 0.4.0.0 is v0.5.2.0.
 
+## 0.63.4.0 - 2026-12-04
+
+**RCB's all-clear in a new sentence was published as a threat, and the ended
+alert painted until midnight** (F209, D-071). Found by the operator on
+2026-12-04 at 22:07, on the map.
+
+- **RCB rewrote a lubelskie alert into its all-clear in place** at 21:45:19:
+  title "ALERT RCB" and `valid_to` 23:59 unchanged, the body "UWAGA! Odwołano
+  zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski." No
+  all-clear term read it; `z powietrza` did. `odwołano zagrożenie` is now a
+  body term beside `zakończył się atak`; the bare verb stays out.
+- RSO's body of that evening is recorded byte for byte in
+  `tests/fixtures/rso_atak-z-powietrza_2026-12-04.xml`. Attacks A30 (an alert
+  that calls off a school day stays an alert) and A31 (the rewrite paints
+  nothing), each with a mutation; A25's mutation re-aimed at the rewritten
+  line.
+- No unit, flag, table or migration moves. The live block, the slider and
+  `pl_rcb_recent` read the stored versions afresh after the restart.
+
 ## 0.63.3.0 - 2026-11-22
 
 **Reader 7: two shapes of a day summary the corpus did not hold** (F208).

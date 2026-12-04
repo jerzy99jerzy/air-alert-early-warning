@@ -36,6 +36,8 @@ difference stated below.
 | A27 | MT6 | The API pipe down for a whole calendar week, through `analysis.analyse` | The week is unusable with null measures; a week of no alarms fails |
 | A28 | MT2 | The RSO list unread for a whole week, no alert in it | The week's RCB measure is null; a rate of zero fails |
 | A29 | MT19 | A walk the canary rejected wrote a list and no read; the slider asked at the next moment | The slider shows the list the last read vouched for; the rejected list fails |
+| A30 | MT2 | An air alert whose body says "Odwołano zajęcia w szkołach" | Classified a threat; an all-clear fails |
+| A31 | MT19 | RCB's rewrite of 2026-12-04 as RSO served it: title "ALERT RCB", the all-clear in the body alone | `warnings_rows` paints nothing; the ended alert painted fails |
 | A12 | MT13 | Two messages in the live footer-time order, exact timestamps asserted | Each event carries its own footer's timestamp; a one-message shift in either direction fails |
 
 ## The honest difference from `pirx`

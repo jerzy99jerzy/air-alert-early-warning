@@ -4,7 +4,7 @@ What may be claimed, what was measured, and every defect this repository has
 found in itself.
 
 ```
-Document:  docs/METHODOLOGY.md, version 2.81
+Document:  docs/METHODOLOGY.md, version 2.82
 Audience:  a contributor deciding what a number is allowed to mean, and anyone
            auditing whether this repository is as careful as it says
 Companion: FOUNDATIONS (the assumptions), MECHANISMS (how each control works),
@@ -4800,6 +4800,31 @@ reads the delegating pairs out of `mavo/cli.py`'s imports, reads each module's
 `add_argument` literals, and fails on a flag the subcommand does not accept.
 One direction only, deliberately: a subcommand may add an option its module
 lacks, and `attempts` may yet want one.
+
+### F209, 0.63.4.0. RCB's all-clear changed its sentence, and the ended alert painted until midnight
+
+Found by the operator on 2026-12-04 at 22:07 Warsaw, on the map: lubelskie
+painted with a card whose text said the alert was called off. RCB had raised
+an air alert at 21:03 (23571701) and at 21:45:19 rewritten the record in place
+into "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na
+terenie Polski.", title and `valid_to` unchanged `[measured 2026-12-04 22:10,
+RSO's list and the record's stamps]`. `classify` knew the all-clear only as
+`odwołan` in a title or `zakończył się atak` in a body, the sentence of every
+lubelskie all-clear in the week the store recorded; `z powietrza` matched, so
+the all-clear was published as a threat, the register showed the alert with
+no end, and nothing could end it before `valid_to` `[measured, state.json at
+22:10]`. D-067 had left a clearance written in the body alone (the review's
+P-10) waiting for a measured sentence, and T86, the reading that would have
+compared the terms with what RCB wrote, stayed `ready` from September. Class:
+a control covers a shape, not a subject, F205's and F206's class, here on the
+publisher's vocabulary for an end rather than for a category (F203). D-071
+adds the sentence as a body term with RSO's body as the positive fixture, an
+alert that calls off a school day and the negated sentence as the negative
+ones, and attacks A30 and A31, each with a mutation the harness kills; A25's
+mutation, pinned to the line this release rewrote, was re-aimed in the same
+release. Pinned by `tests/test_f209_all_clear_in_the_body.py`, three of whose
+tests fail on 0.63.3.0 with the production symptoms: `('threat', 'z
+powietrza')`, a painted lubelskie, and a register stretch with no end.
 
 ### F208, 0.63.3.0. Two more shapes of a day summary, found on the production store the night reader 6 shipped
 

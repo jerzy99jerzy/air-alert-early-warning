@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<newses>
+  <pagination_info totalItems="1" itemsPerPage="20"></pagination_info>
+  <news>
+    <id>23571701</id>
+    <title>ALERT RCB</title>
+    <shortcut>UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski.</shortcut>
+    <content>UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski. Dotyczy powiatów: włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski.</content>
+    <rso_alarm>2</rso_alarm>
+    <rso_icon></rso_icon>
+    <valid_from>2026-12-04 21:03:00</valid_from>
+    <valid_to>2026-12-04 23:59:00</valid_to>
+    <repetition>5</repetition>
+    <longitude></longitude>
+    <latitude></latitude>
+    <water_level_value></water_level_value>
+    <water_level_warning_status_value></water_level_warning_status_value>
+    <water_level_alarm_status_value></water_level_alarm_status_value>
+    <water_level_trend></water_level_trend>
+    <type></type>
+    <river_name></river_name>
+    <location_name></location_name>
+    <created_at>2026-12-04 21:04:44</created_at>
+    <updated_at>2026-12-04 21:45:19</updated_at>
+    <provinces>
+      <province id="3" slug="lubelskie" city="">Lubelskie</province>
+    </provinces>
+  </news>
+</newses>

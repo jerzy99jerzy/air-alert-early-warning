@@ -45,6 +45,14 @@ class Mutation:
     disables: str
 
 
+#: The all-clear body terms as `mavo/poland.py` writes them. Three mutations
+#: aim at this one line, so it is written once: a release that rewrites the
+#: line moves all three targets together, and none is left pinned to a line
+#: that no longer exists, which reports as a stale mutation rather than as the
+#: control it guarded (met by A25's mutation when D-071 rewrote the line).
+_BODY_TERMS = ('ALL_CLEAR_BODY_TERMS: tuple[str, ...] = ("zako\u0144czy\u0142 si\u0119 atak", '
+               '"odwo\u0142ano zagro\u017cenie")\n')
+
 MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         attack="test_a16_a_new_alarm_never_wears_the_colour_its_predecessor_ended_on",
@@ -254,9 +262,8 @@ MUTATIONS += (
         attack="test_a25_a_reassurance_inside_an_alert_is_not_its_all_clear",
         row="MT2",
         path="mavo/poland.py",
-        old='ALL_CLEAR_BODY_TERMS: tuple[str, ...] = ("zako\u0144czy\u0142 si\u0119 atak",)\n',
-        new='ALL_CLEAR_BODY_TERMS: tuple[str, ...] = ("zako\u0144czy\u0142 si\u0119 atak", '
-            '"zako\u0144czono")\n',
+        old=_BODY_TERMS,
+        new=_BODY_TERMS.replace(')\n', ', "zako\u0144czono")\n'),
         disables="an all-clear term narrower than a bare verb (D-067)",
     ),
     Mutation(
@@ -291,6 +298,22 @@ MUTATIONS += (
         old="            index = (_newest_at(self.list_stamps.get(url, []), read)\n",
         new="            index = (_newest_at(self.list_stamps.get(url, []), moment)\n",
         disables="the slider taking each address's list at its own read (D-065)",
+    ),
+    Mutation(
+        attack="test_a30_a_side_matter_called_off_inside_an_alert_is_not_its_all_clear",
+        row="MT2",
+        path="mavo/poland.py",
+        old=_BODY_TERMS,
+        new=_BODY_TERMS.replace(')\n', ', "odwo\u0142ano")\n'),
+        disables="an all-clear term that is the verb with its object, not the bare verb (D-071)",
+    ),
+    Mutation(
+        attack="test_a31_an_all_clear_in_words_the_reader_never_learnt_does_not_paint",
+        row="MT19",
+        path="mavo/poland.py",
+        old=_BODY_TERMS,
+        new=_BODY_TERMS.replace(', "odwo\u0142ano zagro\u017cenie")', ',)'),
+        disables="RCB's all-clear sentence of 2026-12-04 among the body terms (D-071)",
     ),
 )
 

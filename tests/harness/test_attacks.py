@@ -699,3 +699,34 @@ def test_a29_a_rejected_walk_is_never_painted_on_the_slider(tmp_path: Path) -> N
                           ["rejected"])
     record = timeline.warnings_record(store, moment - timedelta(hours=1), moment)
     assert record.members_at(moment) == [], "the slider painted a list the canary refused"
+
+
+def test_a30_a_side_matter_called_off_inside_an_alert_is_not_its_all_clear() -> None:
+    """MT2. The alert itself says something was called off, and the ambiguity read as safety.
+
+    "Odwołano zajęcia w szkołach" inside an air alert is the bare verb
+    `odwołano`; the all-clear term is the verb with its object (D-071).
+    """
+    from mavo.poland import classify
+
+    text = "UWAGA! Zagrożenie atakiem z powietrza. Odwołano zajęcia w szkołach."
+    verdict = classify("Alert RCB", text)
+    assert verdict is not None and verdict[0] == "threat", f"read as {verdict}"
+
+
+def test_a31_an_all_clear_in_words_the_reader_never_learnt_does_not_paint() -> None:
+    """MT19. The publisher's all-clear changes its words and the ended alert stays painted.
+
+    RCB's rewrite of 2026-12-04 as RSO served it: the title still "ALERT RCB"
+    and `valid_to` still 23:59, the end said in the body alone (F209).
+    """
+    from mavo.poland import warnings_rows
+    from mavo.sources import rso
+
+    fixtures = Path(__file__).resolve().parent.parent / "fixtures"
+    raw = (fixtures / "rso_atak-z-powietrza_2026-12-04.xml").read_bytes()
+    rows = [{"source_id": item.id,
+             "provinces": [[p.slug, p.name, p.city] for p in item.provinces],
+             "fields": item.fields} for item in rso.parse_page(raw).communiques]
+    painted, _cleared = warnings_rows(rows, datetime(2026, 12, 4, 20, 50, tzinfo=UTC))
+    assert painted == [], f"an alert RCB had called off is painted: {painted}"
