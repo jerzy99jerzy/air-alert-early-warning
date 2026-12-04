@@ -2798,11 +2798,13 @@ sentence that should have ended it; and the `ALL_CLEAR_*` terms revised from
 that reading, with the count of rows each term matched beside it. A threat the
 publisher ended in words this rule does not recognise reopens D-055.
 
-**F209 is that case (2026-12-04).** lubelskie ended an alert with "Odwołano
-zagrożenie atakiem z powietrza", which no term read until D-071 added it. The
-reading this task asks for is still owed, now over the whole store rather than
-one week; the read-only pass that precedes the 0.63.4.0 tag covers the new
-term only.
+**F209 is that case.** lubelskie ended alerts with "Odwołano zagrożenie
+atakiem z powietrza" from 2026-10-16, which no term read until D-071 added it.
+The pass of 2026-12-04 counted the terms over the whole store: `zakończył się
+atak` 59 versions, `odwołano zagrożenie` 5, the title's `odwołan` 3, and no
+stored threat that says "brak zagrożenia" or carries "odwoł" `[measured]`.
+Still owed: every threat that reached `valid_to` unended, read for the
+sentence that should have ended it.
 
 ## T87. The primary collector and the delivery unit run unconfined
 Status: `decision` [tier 2]

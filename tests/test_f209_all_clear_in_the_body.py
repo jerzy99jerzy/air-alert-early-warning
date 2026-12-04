@@ -1,8 +1,9 @@
 """F209 and D-071: RCB's all-clear of 2026-12-04, written in the body alone.
 
-On 2026-12-04 RCB raised an air alert for lubelskie at 21:03 Warsaw and at
-21:45:19 rewrote the same record into its all-clear, the body alone changing:
-the title stayed "ALERT RCB" and `valid_to` stayed 23:59. The body said
+On 2026-12-04 RCB raised an air alert for lubelskie at 21:03 Warsaw, at
+21:43:14 rewrote the same record into its all-clear and at 21:45:19 edited it
+again, the body alone changing: the title stayed "ALERT RCB" and `valid_to`
+stayed 23:59. The body said
 "UWAGA! Odwołano zagrożenie atakiem z powietrza.", which no all-clear term
 read and `z powietrza` did, so 0.63.3.0 published the ended alert in
 `pl_warnings` and the map painted it until midnight `[measured 2026-12-04
@@ -10,9 +11,11 @@ read and `z powietrza` did, so 0.63.3.0 published the ended alert in
 
 The fixture is the `atak-z-powietrza` body RSO served at 22:15:11 Warsaw (its
 `Date` header, 21:15:11 GMT), byte for byte, read in a browser on the
-operator's machine. The alert's own wording at 21:03 was not read: the
-production store holds it. Where a test needs that version, September's alert
-wording stands in with this record's stamps, and the test says so.
+operator's machine: the 21:45:19 version. The record's other versions, the
+alert of 21:03 and the rewrite of 21:43:14, were read from the production
+store afterwards (F210) and are not recorded here. Where a test needs the
+alert, September's wording stands in with this record's stamps, and the test
+says so.
 """
 
 from __future__ import annotations
@@ -70,11 +73,12 @@ def test_the_rewrite_paints_nothing_and_is_published_as_cleared() -> None:
 
 
 def test_the_register_ends_the_alert_at_rcbs_rewrite(tmp_path: Path) -> None:
-    """The alert from its first read at 21:06 Warsaw, the rewrite from the
-    read after 21:45:19, in the air category where RSO listed it. **The
-    alert's version is a stand-in**: September's wording with this record's
-    stamps, because its own text of 21:03 is in the production store and was
-    not read here. The end is RCB's `updated_at` of the rewrite."""
+    """The alert from its first read at 21:06 Warsaw, then the fixture's
+    version from a read after 21:45:19, in the air category where RSO listed
+    it. **Both versions stand in for the night's**: the alert is September's
+    wording with this record's stamps, and the all-clear is the 21:45:19 edit,
+    not the 21:43:14 rewrite that ended the painting in production (F210).
+    The end is RCB's `updated_at` of the all-clear the list holds."""
     store = EventStore(tmp_path / "events")
     rewrite = _rewrite()
     alert = changed(rewrite, shortcut=ALERT[0], content=ALERT[1],

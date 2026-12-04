@@ -4,7 +4,7 @@ What may be claimed, what was measured, and every defect this repository has
 found in itself.
 
 ```
-Document:  docs/METHODOLOGY.md, version 2.82
+Document:  docs/METHODOLOGY.md, version 2.83
 Audience:  a contributor deciding what a number is allowed to mean, and anyone
            auditing whether this repository is as careful as it says
 Companion: FOUNDATIONS (the assumptions), MECHANISMS (how each control works),
@@ -4801,30 +4801,68 @@ reads the delegating pairs out of `mavo/cli.py`'s imports, reads each module's
 One direction only, deliberately: a subcommand may add an option its module
 lacks, and `attempts` may yet want one.
 
-### F209, 0.63.4.0. RCB's all-clear changed its sentence, and the ended alert painted until midnight
+### F210, 0.63.4.1. Two of 0.63.4.0's claims came from one version of a record, and its check before the tag could not fail
+
+Found by the install's own reading on 2026-12-04 and by the pass it called
+for. **The rewrite's time.** The session that wrote 0.63.4.0 dated RCB's
+rewrite of 23571701 to 21:45:19 in D-071, F209, the changelog, DEPLOYMENT's
+install section, a test's docstring and the comment above
+`ALL_CLEAR_BODY_TERMS`, and its runbook expected the register to end the
+alert then. The register ended it at 21:43:14, RCB's stamp of the version the
+read of 21:45:07 listed; the store holds that version and a later edit at
+21:45:19, the only one RSO still served when the session read it at 22:10.
+Class 3: a claim about a record's history made from its current state, with
+the history one query away. **The check.** D-071 asked for a read-only pass
+over the store before the tag, to stop the release if a version carrying the
+new term was not an all-clear. The pass printed a stop line counting the
+versions the new rule did not call all-clears, and the new rule calls every
+air communique carrying the term an all-clear, so the line could only read 0:
+F38's class, a check that could not fail. It also ran after the install, not
+before the tag. Its six versions were read by hand and all are all-clears.
+0.63.4.1 corrects the documents; the comment in `mavo/poland.py` keeps
+21:45:19 until a release touches `mavo/`, so the host keeps running the code
+of `main`.
+
+### F209, 0.63.4.0. RCB's all-clear in a sentence no term read, published as an alert four times from 16 October
 
 Found by the operator on 2026-12-04 at 22:07 Warsaw, on the map: lubelskie
 painted with a card whose text said the alert was called off. RCB had raised
-an air alert at 21:03 (23571701) and at 21:45:19 rewritten the record in place
+an air alert at 21:03 (23571701), rewritten the record in place at 21:43:14
 into "UWAGA! Odwołano zagrożenie atakiem z powietrza. Brak zagrożenia na
-terenie Polski.", title and `valid_to` unchanged `[measured 2026-12-04 22:10,
-RSO's list and the record's stamps]`. `classify` knew the all-clear only as
-`odwołan` in a title or `zakończył się atak` in a body, the sentence of every
-lubelskie all-clear in the week the store recorded; `z powietrza` matched, so
-the all-clear was published as a threat, the register showed the alert with
-no end, and nothing could end it before `valid_to` `[measured, state.json at
-22:10]`. D-067 had left a clearance written in the body alone (the review's
-P-10) waiting for a measured sentence, and T86, the reading that would have
-compared the terms with what RCB wrote, stayed `ready` from September. Class:
-a control covers a shape, not a subject, F205's and F206's class, here on the
-publisher's vocabulary for an end rather than for a category (F203). D-071
-adds the sentence as a body term with RSO's body as the positive fixture, an
-alert that calls off a school day and the negated sentence as the negative
-ones, and attacks A30 and A31, each with a mutation the harness kills; A25's
-mutation, pinned to the line this release rewrote, was re-aimed in the same
-release. Pinned by `tests/test_f209_all_clear_in_the_body.py`, three of whose
-tests fail on 0.63.3.0 with the production symptoms: `('threat', 'z
-powietrza')`, a painted lubelskie, and a register stretch with no end.
+terenie Polski." and edited it again at 21:45:19, title and `valid_to`
+unchanged `[measured: the store's versions and RSO's list]`. `classify` knew
+an all-clear only as `odwołan` in a title or `zakończył się atak` in a body;
+`z powietrza` matched, so the all-clear was published as a threat, the
+register showed the alert with no end, and the map painted it from 21:45:07
+until 0.63.4.0 was installed, by 22:03:34 UTC `[measured, state.json]`.
+**It was the fourth time** `[measured, a read-only pass over all 565,353
+stored communiques on 2026-12-04]`: on 2026-10-16 (23420577, rewritten at
+01:28:13 Warsaw and ended 27 minutes later by a second rewrite in the old
+sentence), on 2026-11-20 (23523883, "ALERT RCB / SPO-13", a record of its own
+published as an all-clear at 07:34:20 with `valid_to` 20:40) and on
+2026-11-23 (23535640, rewritten at 23:52:58 with `valid_to` moved a day on).
+Each was read as a threat by the release then installed `[inference from its
+rule]`; the record of 20 November as a new alert, which `analysis.json` also
+counted until its first run after the install. How long the last two painted
+is not read: until the record left RSO's list or reached its `valid_to`
+`[not established]`. The podkarpackie all-clear of 20 November (23524005)
+said `ODWOŁANIE ZAGROŻENIA` in its title and was read. D-067 left a clearance
+written in the body alone (the review's P-10) waiting for a measured sentence
+on 2026-10-25, after the sentence was first stored on 2026-10-16, and T86,
+the reading that would have compared the terms with the store, stayed
+`ready` from September. Class: a control covers a shape, not a subject,
+F205's and F206's class, here on the publisher's vocabulary for an end rather
+than for a category (F203); and the measurement a decision waited for sat in
+the store unread. D-071 adds the sentence as a body term with RSO's body as
+the positive fixture, an alert that calls off a school day and the negated
+sentence as the negative ones, and attacks A30 and A31, each with a mutation
+the harness kills; A25's mutation, pinned to the line the release rewrote,
+was re-aimed in the same release. Pinned by
+`tests/test_f209_all_clear_in_the_body.py`, three of whose tests fail on
+0.63.3.0 with the production symptoms. Everything recomputed from the store
+since the install (the register, the slider, `analysis.json`) reads these
+all-clears as all-clears: what the rule says now, not what readers were shown
+at the time.
 
 ### F208, 0.63.3.0. Two more shapes of a day summary, found on the production store the night reader 6 shipped
 

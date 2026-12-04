@@ -6,7 +6,7 @@
 [![tests 1350](https://img.shields.io/badge/tests-1350-brightgreen)](tests/)
 [![coverage 96.60%](https://img.shields.io/badge/coverage-96.60%25-brightgreen)](Makefile)
 [![harness 30 attacks, 29 mutation-verified](https://img.shields.io/badge/harness-30%20attacks%2C%2029%20mutation--verified-brightgreen)](tests/harness/CATALOGUE.md)
-[![defects logged 184](https://img.shields.io/badge/defects%20logged-184-informational)](docs/METHODOLOGY.md)
+[![defects logged 185](https://img.shields.io/badge/defects%20logged-185-informational)](docs/METHODOLOGY.md)
 [![runtime dependencies 0](https://img.shields.io/badge/runtime%20dependencies-0-blue)](pyproject.toml)
 [![python 3.11 | 3.14](https://img.shields.io/badge/python-3.11%20%7C%203.14-blue)](pyproject.toml)
 [![licence Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
@@ -874,9 +874,9 @@ reading as authoritative. They are now a gate failure rather than a typo.
 | | Files | Lines |
 | --- | --- | --- |
 | Package `mavo/` | 35 | 18,777 |
-| Tests | 86 | 23,479 |
+| Tests | 86 | 23,483 |
 | Tools | 28 | 8,645 |
-| Documentation | 83 | 40,636 |
+| Documentation | 83 | 40,715 |
 
 **Documentation outweighs the package by more than two to one**, and that ratio is
 deliberate rather than accidental. The product of this project is a measurement,
@@ -891,9 +891,9 @@ confidence interval attached.
 | Coverage | 96.60% against a floor of 95, a ratchet that is never lowered |
 | Mutation-verified controls | 29 of 30 attacks; the one without a mutation is printed as unverified on every run |
 | Threat-model rows | 20, each with a control or a named acceptance |
-| Defects logged with their class | 184, the count pinned against the log itself |
+| Defects logged with their class | 185, the count pinned against the log itself |
 | Decisions recorded with reopen conditions | 67, counted from the log itself |
-| Releases | 174 in the changelog; tags are fewer and some are cumulative (A11) |
+| Releases | 175 in the changelog; tags are fewer and some are cumulative (A11) |
 | Corpus | 61,041 posts, contiguous, digest recorded, held outside the tree |
 
 ## Documentation

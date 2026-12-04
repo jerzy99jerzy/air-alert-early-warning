@@ -1,7 +1,7 @@
 {
   "project": "air-alert-early-warning",
   "codename": "MAVO",
-  "version": "0.63.4.0",
+  "version": "0.63.4.1",
   "python_requires": ">=3.11",
   "sprint_test_files": [
     0,
@@ -18,23 +18,23 @@
   "gate": "make verify",
   "documents": {
     "docs/ARCHITECTURE.md": "2.9",
-    "docs/BRIEF-PL.md": "2.41",
-    "docs/BRIEF.md": "2.40",
+    "docs/BRIEF-PL.md": "2.42",
+    "docs/BRIEF.md": "2.41",
     "docs/CHANNEL.md": "1.13",
     "docs/COMPUTATION.md": "1.1",
     "docs/DATA-FLOW.md": "1.10",
-    "docs/DECISIONS.md": "2.44",
-    "docs/DEPLOYMENT.md": "1.66",
+    "docs/DECISIONS.md": "2.45",
+    "docs/DEPLOYMENT.md": "1.67",
     "docs/FEED-SPEC-PL.md": "3.6",
     "docs/FEED-SPEC.md": "3.6",
     "docs/FOUNDATIONS.md": "1.2",
     "docs/MANUAL.md": "3.24",
     "docs/MECHANISMS.md": "2.9",
-    "docs/METHODOLOGY.md": "2.82",
+    "docs/METHODOLOGY.md": "2.83",
     "docs/MOBILE.md": "1.7",
     "docs/MVP.md": "3.12",
     "docs/OBSERVABILITY.md": "1.2",
-    "docs/THREAT-MODEL.md": "2.11",
+    "docs/THREAT-MODEL.md": "2.12",
     "docs/WEBAPP.md": "3.22",
     "docs/reviews/0.10.1.0.md": "1.0",
     "docs/reviews/0.11.1.0.md": "1.0",
@@ -176,15 +176,15 @@
   "statistics": {
     "package_lines": 18777,
     "package_files": 35,
-    "test_lines": 23479,
+    "test_lines": 23483,
     "test_files": 86,
     "tool_lines": 8645,
     "tool_files": 28,
-    "documentation_lines": 40636,
+    "documentation_lines": 40715,
     "documentation_files": 83,
     "runtime_dependencies": 0
   },
-  "defects_logged": 184,
+  "defects_logged": 185,
   "decisions_recorded": 67,
-  "releases": 174
+  "releases": 175
 }

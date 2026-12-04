@@ -16,14 +16,36 @@ were never published would be inventing history to satisfy a rule the rule does
 not ask for. Their entries stay below because the defects they record are real.
 The first tag after 0.4.0.0 is v0.5.2.0.
 
+## 0.63.4.1 - 2026-12-04
+
+**F209 was older than the night it was found, and 0.63.4.0 dated its own
+rewrite from the wrong version** (F209, F210). Documents only: nothing under
+`mavo/` moves but the version string.
+
+- **RCB's second all-clear sentence was in the store from 2026-10-16.** A
+  read-only pass over every stored communique found "Odwołano zagrożenie
+  atakiem z powietrza" in the body of three lubelskie records before the one
+  of 2026-12-04 (16 October, 20 and 23 November), each read as a threat by
+  the release then installed. F209, D-071 and THREAT-MODEL's MT19 now say so.
+- **The rewrite of 2026-12-04 was at 21:43:14**, and 21:45:19 a second edit:
+  corrected in D-071, F209, DEPLOYMENT, a test's docstring and the 0.63.4.0
+  entry below. The comment above `ALL_CLEAR_BODY_TERMS` keeps 21:45:19 until
+  a release touches `mavo/`.
+- **The check 0.63.4.0 asked for before its tag could not fail, and it ran
+  after the install** (F210). Its six versions are all all-clears, read by
+  hand.
+- `Installed` in DEPLOYMENT is 0.63.4.0, measured after the install; T86
+  records the counts per term over the whole store.
+
 ## 0.63.4.0 - 2026-12-04
 
-**RCB's all-clear in a new sentence was published as a threat, and the ended
-alert painted until midnight** (F209, D-071). Found by the operator on
-2026-12-04 at 22:07, on the map.
+**RCB's all-clear in a sentence no term read was published as a threat, and
+the ended alert painted until the install** (F209, D-071). Found by the
+operator on 2026-12-04 at 22:07, on the map.
 
-- **RCB rewrote a lubelskie alert into its all-clear in place** at 21:45:19:
-  title "ALERT RCB" and `valid_to` 23:59 unchanged, the body "UWAGA! Odwołano
+- **RCB rewrote a lubelskie alert into its all-clear in place** at 21:43:14
+  and edited it again at 21:45:19 (corrected in 0.63.4.1, F210): title
+  "ALERT RCB" and `valid_to` 23:59 unchanged, the body "UWAGA! Odwołano
   zagrożenie atakiem z powietrza. Brak zagrożenia na terenie Polski." No
   all-clear term read it; `z powietrza` did. `odwołano zagrożenie` is now a
   body term beside `zakończył się atak`; the bare verb stays out.
